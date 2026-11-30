@@ -14,7 +14,8 @@ Orientações para qualquer agente (ou pessoa) que trabalhe neste repositório. 
 
 ## Git (regras fixas)
 
-- **Nunca faça `git commit` sem pedido explícito do usuário. Nunca faça `git push`.** O usuário faz push e abre os PRs.
+- **Só faça `git commit`, `git push` ou merge de PR quando o usuário pedir explicitamente, e só o que ele pediu.** Pedido numa etapa não vale para as seguintes.
+- **Sem coautoria de IA:** não adicione `Co-Authored-By` nem rodapé "Generated with Claude Code" em commits ou PRs. O histórico mostra só a autoria do usuário.
 - **Estratégia: GitHub Flow, uma branch por vez.**
   1. Criar a branch a partir da `main` atualizada.
   2. Commits da etapa (com aprovação do usuário).
