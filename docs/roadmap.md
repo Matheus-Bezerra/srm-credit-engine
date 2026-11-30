@@ -12,15 +12,15 @@ Roteiro e progresso do projeto. **Uma etapa por vez, uma branch por etapa** (Git
 | Banco | PostgreSQL + Flyway; JPA para escrita e regras, **SQL nativo parametrizado (`JdbcClient`) só no extrato** |
 | Prazo | Dias corridos ÷ 30, expoente fracionário (`SPEC.md` P1) |
 | Matemática | `exp`/`ln` implementado no projeto com `MathContext.DECIMAL128`; sem biblioteca externa. `pow(int)` exato quando o prazo é inteiro |
-| Câmbio | Mock atrás de `FxRateProvider` + endpoint manual; janela de validade de 4 h |
+| Câmbio | Mock atrás de `FxRateProvider` + endpoint manual; janela de validade de 4 h. O mock publica em janelas de 15 min; uma linha por janela (`ON CONFLICT DO NOTHING`), sem limpeza (ver `DECISIONS.md`) |
+| Auditoria | Sem `settled_by` (sem login no escopo; ver `DECISIONS.md`). Cedentes por seed, sem CRUD |
 | Observabilidade | Logs JSON, Micrometer/Prometheus, Grafana no Compose |
 | Fluxo de liquidação | **Síncrono, sem broker nesta versão.** O enunciado exige resposta imediata (idempotência, ACID, 409/422 ao operador) e o cálculo é local. Evolução para eventos fica só documentada (etapa 10), não implementada |
 | Commits | Conventional Commits, corpo explica o porquê, sem coautoria de IA |
 
 ## Em aberto
 
-- `settled_by` na tabela de liquidações (quem liquidou)? Sem login no escopo, seria um valor fixo. Decidir na etapa 2.
-- Versionar ou ignorar o enunciado do desafio (hoje ele é só um arquivo local).
+- Nada no momento.
 
 ## Etapas
 
@@ -41,6 +41,6 @@ Roteiro e progresso do projeto. **Uma etapa por vez, uma branch por etapa** (Git
 Não esperar o fim: escrever ao longo do caminho.
 
 - [ ] `REVIEW.md` (Anexo A por severidade, com impacto e correção). Independe do código.
-- [ ] `AI_USAGE.md`: registrar cada erro da IA **na hora**, com como foi detectado. Nunca fabricar no fim.
-- [ ] `DECISIONS.md`: anotar cada corte ou simplificação quando ela acontecer.
+- [ ] `AI_USAGE.md` (iniciado na etapa 2): registrar cada erro da IA **na hora**, com como foi detectado. Nunca fabricar no fim.
+- [ ] `DECISIONS.md` (iniciado na etapa 2): anotar cada corte ou simplificação quando ela acontecer.
 - [ ] Opcional: post-mortem curto do Anexo B (o tema cai na defesa sênior).
