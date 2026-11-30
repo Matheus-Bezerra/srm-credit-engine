@@ -14,6 +14,7 @@ Roteiro e progresso do projeto. **Uma etapa por vez, uma branch por etapa** (Git
 | Matemática | `exp`/`ln` implementado no projeto com `MathContext.DECIMAL128`; sem biblioteca externa. `pow(int)` exato quando o prazo é inteiro |
 | Câmbio | Mock atrás de `FxRateProvider` + endpoint manual; janela de validade de 4 h |
 | Observabilidade | Logs JSON, Micrometer/Prometheus, Grafana no Compose |
+| Fluxo de liquidação | **Síncrono, sem broker nesta versão.** O enunciado exige resposta imediata (idempotência, ACID, 409/422 ao operador) e o cálculo é local. Evolução para eventos fica só documentada (etapa 10), não implementada |
 | Commits | Conventional Commits, corpo explica o porquê, sem coautoria de IA |
 
 ## Em aberto
@@ -33,6 +34,7 @@ Roteiro e progresso do projeto. **Uma etapa por vez, uma branch por etapa** (Git
 - [ ] **8. `feat/frontend`**: painel do operador com simulação em tempo real e grid paginado.
 - [ ] **9. `ci/pipeline`**: GitHub Actions (build, testes, lint de backend e frontend).
 - [ ] **10. `docs/final`**: README, `DECISIONS.md`, diagrama C4 (níveis 1 e 2), justificativa do branching.
+  - Opcional, só depois de todo o núcleo sênior pronto: ADR curto (1 página) "sem broker agora, e quando evoluir para eventos" (outbox, consumidores particionados por recebível, idempotência por `messageId`, consistência eventual e um gatilho objetivo de volume). Só incluir o que se consegue defender na defesa.
 
 ## Documentos transversais
 
