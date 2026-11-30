@@ -1,0 +1,91 @@
+# SPEC — SRM Credit Engine
+
+> Fonte da verdade do projeto. Premissas para as ambiguidades do enunciado, perguntas ao negócio, decisões de precisão e critérios de aceite. Os golden cases (seção 4.3 do enunciado) têm premissas fixas próprias e são atendidos independentemente das escolhas abaixo.
+
+## 1. Premissas adotadas
+
+| # | Ambiguidade | Premissa | Por quê |
+|---|---|---|---|
+| P1 | Unidade do prazo | Prazo = (vencimento − data da liquidação) em dias corridos **÷ 30**, expoente fracionário. Liquidação em D+0 (`America/Sao_Paulo`), sempre recalculada. Vencimento ≤ data da liquidação → 422. | As taxas são ao mês, então o prazo é em meses; o mês comercial (30 dias) dá o mesmo preço para o mesmo número de dias. Moeda de pagamento não afeta o prazo. Convenção isolada em `TermConvention` (DU/252 seria troca local, ver Q1; D+0 vs D+1 em Q2). |
+| P2 | Taxa base | **1,00% a.m.**, parâmetro configurável com data de vigência, gravado em cada liquidação. Taxas são frações (`0.01`), nunca "1.0". | Sem fonte oficial definida (ver Q3). Gravar o valor usado torna o histórico auditável mesmo se a taxa mudar. |
+| P3 | Spread | Por tipo, via Strategy: Duplicata Mercantil `0.015`, Cheque Pré-datado `0.025` a.m. Novo tipo = nova strategy registrada. | Requisito do enunciado; a regra fica desacoplada do cálculo. |
+| P4 | Fórmula | `VP = Face / (1 + base + spread)^(dias/30)`. Prazo inteiro usa `BigDecimal.pow(int)` (exato); prazo fracionário usa `exp(n·ln(1+i))` com `MathContext.DECIMAL128`. Deságio = Face − VP(BRL). | O caminho inteiro é exato; o fracionário tem 34 dígitos significativos, muito acima dos centavos. Os dois caminhos foram conferidos contra C1. |
+| P5 | Arredondamento | **HALF_EVEN, 2 casas, só no resultado final** em BRL. Em USD, converte-se o VP BRL **já arredondado** e arredonda-se de novo (HALF_EVEN, 2 casas). | Igual aos golden cases; arredondar etapas intermediárias acumula erro. Half-even evita viés sistemático para cima. |
+| P6 | Qual câmbio vale | A taxa BRL/USD **vigente no instante da liquidação** (maior `valid_from` ≤ agora), congelada e gravada no registro (valor, id e vigência da taxa). Não se usa a taxa do vencimento: é futura e desconhecida. Fonte: **mock atrás de `FxRateProvider`** (e endpoint manual), com `source` gravado; PTAX/spot real fica para o negócio (Q4). | O fundo paga hoje, então o câmbio relevante é o de hoje. Gravar a taxa permite auditoria e reprodução do cálculo. A porta permite trocar a fonte sem mexer no motor. |
+| P7 | Taxa obsoleta | Taxa com mais de **4 h** (configurável; vale também para o fallback da P8) → liquidação em USD recusada com 503 e mensagem clara. A simulação mostra a taxa e o horário dela. | Pagar com câmbio velho é pior que não pagar; o operador decide atualizar. |
+| P8 | Provedor de câmbio indisponível | Só em pagamento em USD (em BRL não consulta o provedor). A busca da taxa ocorre **antes** da transação de liquidação, com timeout + retry + circuit breaker. Sem taxa válida → 503 e **nada é gravado**. Fallback: última taxa persistida, só se estiver dentro da janela de P7. | Não segurar transação/lock esperando rede; a liquidação é tudo ou nada. |
+| P9 | Modelo de liquidação | `POST /receivables` cadastra o título (cedente, tipo, face em BRL, vencimento) com status `PENDING`; `POST /settlements` o liquida (status `SETTLED`), com `receivableId`, moeda de pagamento e header `Idempotency-Key`. Um recebível é liquidado no máximo uma vez. O lote é liquidado item a item (cada item atômico). | O enunciado fala em lote, mas cada recebível é independente; liquidar o lote inteiro numa transação faria um item ruim travar todos (ver Q8). |
+| P10 | Idempotência | Mesma chave + mesmo payload → devolve a liquidação original (200). Mesma chave + payload diferente → 422. Recebível já liquidado com outra chave → 409. Chave guardada com hash do payload na mesma transação da liquidação. | Retry de rede e duplo clique precisam ser seguros sem esconder erro de uso. |
+| P11 | Concorrência | `@Version` no recebível (optimistic lock) + `UNIQUE(settlements.receivable_id)` como rede de segurança. Conflito → 409. | Conflito é raro; optimistic não segura lock e escala melhor que `SELECT FOR UPDATE`. |
+| P12 | Imutabilidade | `settlements` só recebe INSERT; um trigger no Postgres rejeita UPDATE/DELETE. Correção = novo lançamento de estorno (fora do escopo, ver DECISIONS). | "Alterar uma liquidação não é uma operação do sistema" vale também para quem tem acesso ao banco. |
+| P13 | Moedas | Título sempre em BRL; pagamento em BRL ou USD. | Escopo do enunciado; nova moeda = nova taxa + enum. |
+
+## 2. Perguntas ao negócio
+
+- **Q1** **Convenção de prazo:** dias corridos/30 está correto para a mesa, ou devemos precificar em DU/252 ou outra convenção para alinhar com a marcação a mercado da carteira?
+- **Q2** **Data de pagamento ao cedente:** a liquidação é paga no mesmo dia (D+0) ou no dia útil seguinte (D+1)? Isso muda o início do prazo e o valor.
+- **Q3** **Taxa base:** é fixada pelo comitê de crédito, atrelada ao CDI, ou varia por cedente/rating?
+- **Q4** **Câmbio:** PTAX (Bacen) ou spot de mercado? Qual horário de corte? Há spread cambial do fundo?
+- **Q5** **Tolerância de idade da taxa:** 4 h é aceitável? Em finais de semana e feriados vale a última PTAX?
+- **Q6** **Vencimento em feriado ou fim de semana:** prorroga para o próximo dia útil (muda o prazo)?
+- **Q7** **Alçada:** quem pode liquidar e até qual valor? Liquidações grandes exigem aprovação dupla?
+- **Q8** **Lote:** um item inválido bloqueia o lote inteiro ou o restante segue?
+- **Q9** **Arredondamento regulatório:** o regulamento do fundo ou a conciliação com o administrador exige outra política (por exemplo, truncar em vez de arredondar)?
+- **Q10** **Estorno:** como corrigir uma liquidação errada (lançamento reverso, prazo, quem aprova)?
+
+## 3. Precisão numérica
+
+| Camada | Tipo | Detalhe |
+|---|---|---|
+| Java | `BigDecimal` | Intermediários com `MathContext.DECIMAL128` (34 dígitos); `setScale(2, HALF_EVEN)` só no resultado. `double` proibido em qualquer valor financeiro. |
+| Postgres | `NUMERIC` | Valores `NUMERIC(19,2)`; taxas `NUMERIC(12,8)`; câmbio `NUMERIC(18,8)`; prazo em dias `INTEGER`. |
+| API (JSON) | string decimal | `"92859.94"` em vez de número, para o JavaScript não converter em float. |
+| Frontend | exibição | Não calcula; só formata o que a API retorna. |
+
+Momento do arredondamento: (1) VP em BRL arredondado uma vez no fim; (2) se USD, conversão sobre o VP arredondado e novo arredondamento; (3) deságio = face − VP arredondado (exato, sem novo arredondamento).
+
+## 4. Critérios de aceite
+
+**Corretude**
+- Os 3 golden cases do enunciado (base 1% a.m., prazo em meses inteiros) reproduzidos ao centavo em teste automatizado:
+
+| # | Tipo | Face | Prazo | Pagamento | Câmbio | Valor presente | Deságio |
+|---|---|---:|---:|---|---:|---:|---:|
+| C1 | Duplicata | R$ 100.000,00 | 3 meses | BRL | n/a | R$ 92.859,94 | R$ 7.140,06 |
+| C2 | Cheque | R$ 25.000,00 | 2 meses | BRL | n/a | R$ 23.337,77 | R$ 1.662,23 |
+| C3 | Duplicata | R$ 100.000,00 | 3 meses | USD | 5,4321 | US$ 17.094,67 | R$ 7.140,06 |
+
+- Casos de borda testados (Duplicata de R$ 100.000, liquidada em D+0):
+
+| Caso | Entrada | Resultado |
+|---|---|---|
+| Prazo mínimo aceito | vence em 1 dia | R$ 99.917,73 |
+| Mais de um mês comercial | vence em 31 dias | R$ 97.480,71 |
+| Prazo fracionário | 45 dias (1,5 mês) | valor pelo caminho `exp`/`ln` |
+| Empate exato no arredondamento | valor terminando em `.xx5` | arredonda para o par (half-even) |
+| Vencimento hoje ou no passado | prazo ≤ 0 | **422** |
+| Face zero ou negativa | `faceValue` ≤ 0 | **400** |
+
+**Segurança**
+- Queries 100% parametrizadas; input validado (Bean Validation) com erro por campo.
+- Erros em ProblemDetail sem stack trace nem detalhes internos; nenhum erro com 2xx.
+- CORS restrito à origem do frontend; segredos só via variáveis de ambiente.
+
+**Integridade**
+- Retry da mesma requisição não gera segunda liquidação (teste).
+- Duas liquidações simultâneas do mesmo recebível: exatamente uma grava, a outra recebe 409 (teste com threads reais e Postgres).
+- UPDATE/DELETE em `settlements` falha no banco (teste).
+- Queda do provedor de câmbio no meio da liquidação não deixa registro parcial (teste).
+
+**Desempenho** (ambiente local, Docker)
+- Simulação: p95 < 50 ms.
+- Extrato paginado com 100 mil liquidações: p95 < 200 ms (índices em data, cedente e moeda).
+
+**Usabilidade**
+- Simulação atualiza em até ~300 ms após parar de digitar (debounce), mostrando VP, deságio, taxa e câmbio usados.
+- Botão de liquidar desabilitado durante o envio; a mesma `Idempotency-Key` é reutilizada em retry.
+- Grid com paginação server-side e filtros por período, cedente e moeda.
+
+**Operação**
+- Logs JSON com `correlationId`.
+- Métricas `settlements_total{currency,type}`, `pricing_duration`, `fx_provider_calls{outcome}` em `/actuator/prometheus`, com dashboard no Grafana.
