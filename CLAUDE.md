@@ -10,7 +10,8 @@ Orientações para qualquer agente (ou pessoa) que trabalhe neste repositório. 
 
 1. [SPEC.md](SPEC.md): premissas, precisão numérica e critérios de aceite. **Fonte da verdade.** Se o código divergir, a spec manda; se uma decisão mudar, atualize a spec na mesma tarefa e avise.
 2. [desafio-tecnico-srm-credit-engine-v2.md](desafio-tecnico-srm-credit-engine-v2.md): enunciado e rubrica (seção 11) e anti-padrões (seção 12).
-3. `DECISIONS.md`: o que foi cortado e por quê.
+3. [docs/roadmap.md](docs/roadmap.md): decisões tomadas, etapas e progresso. **Comece por aqui para saber qual é a próxima etapa.**
+4. `DECISIONS.md`: o que foi cortado e por quê.
 
 ## Git (regras fixas)
 
