@@ -19,6 +19,7 @@
 | P11 | Concorrência | `@Version` no recebível (optimistic lock) + `UNIQUE(settlements.receivable_id)` como rede de segurança. Conflito → 409. | Conflito é raro; optimistic não segura lock e escala melhor que `SELECT FOR UPDATE`. |
 | P12 | Imutabilidade | `settlements` e `idempotency_keys` só recebem INSERT; triggers no Postgres rejeitam UPDATE, DELETE e TRUNCATE. Correção = novo lançamento de estorno (fora do escopo, ver DECISIONS). | "Alterar uma liquidação não é uma operação do sistema" vale também para quem tem acesso ao banco. A chave é protegida junto: apagá-la permitiria liquidar de novo. Quem é dono do esquema ou superusuário consegue desligar triggers; o limite está no DECISIONS. |
 | P13 | Moedas | Título sempre em BRL; pagamento em BRL ou USD. | Escopo do enunciado; nova moeda = nova taxa + enum. |
+| P14 | Extrato | `GET /settlements` lista as liquidações, mais recentes primeiro (`settled_at` e, no empate, o id), com paginação no servidor (`page` a partir de 0, `size` de 1 a 100, padrão 20). Filtros opcionais e combináveis: período (`from`/`to`), cedente (`assignorId`) e moeda de pagamento (`currency`). O período é de **datas de Brasília, inclusivas nas duas pontas**, convertidas para o intervalo semiaberto `[from 00:00, to+1 00:00)` em `settled_at`. `from` depois de `to` → 400. Cedente inexistente → 200 com página vazia. Cada linha é a mesma da consulta por id. Sem totais. | O filtro é a data que o operador vê, não a de UTC (23:30 em Brasília já é o dia seguinte em UTC). O intervalo semiaberto usa o índice de `settled_at` e não deixa nenhum instante de fora. Cedente inexistente é filtro sem resultado, não a busca de um recurso. O enunciado pede filtros e paginação, não totais. |
 
 ## 2. Perguntas ao negócio
 
@@ -82,7 +83,6 @@ Momento do arredondamento: (1) VP em BRL arredondado uma vez no fim; (2) se USD,
 
 **Desempenho** (ambiente local, Docker)
 - Simulação: p95 < 50 ms.
-- Extrato paginado com 100 mil liquidações: p95 < 200 ms (índices em data, cedente e moeda).
 
 **Usabilidade**
 - Simulação atualiza em até ~300 ms após parar de digitar (debounce), mostrando VP, deságio, taxa e câmbio usados.

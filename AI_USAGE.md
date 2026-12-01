@@ -116,3 +116,25 @@ Cadastro de recebíveis (`PENDING`), liquidação unitária e em lote com `Idemp
 - Retirei a releitura da chave no conflito de propósito: os dois testes que dependem dela (mesma chave com threads e o determinístico) falharam com 409, e o de chaves diferentes seguiu passando. Retirei também a correção da janela de corrida e o teste unitário falhou. Em ambos, o código foi restaurado e conferido.
 - Compose: o container foi recriado com a imagem nova, o `/v3/api-docs` lista `/settlements`, `/settlements/batch` e `/settlements/{id}`, e um lote vazio responde 400.
 - Medição do lote (teste temporário, descartado; local, Docker, Postgres real): 100 itens em BRL levaram 507 ms na primeira rodada (JVM fria) e de 205 a 293 ms nas três seguintes; em USD, com a cotação já gravada, 359 ms e de 212 a 248 ms. O pior caso com o provedor de câmbio fora não foi medido, porque nos testes de API o provedor é um mock que falha na hora, sem passar pela resiliência; o valor do DECISIONS vem da configuração.
+
+## Etapa 6 — Extrato
+
+### Plano dado à IA (resumo)
+`GET /settlements` com filtros opcionais de período (datas de Brasília), cedente e moeda, paginação no servidor e SQL nativo com `JdbcClient`, ligado por uma porta de leitura, sem service. Decisões minhas no plano: rota na própria coleção de liquidações, sem totais, sem o critério de 100 mil liquidações e um commit revisado por vez. A IA tinha proposto totais por moeda e a medição de p95 com 100 mil linhas; perguntei o que o enunciado pede e os dois saíram (o critério de volume era nosso, não do desafio).
+
+### Erros da IA e como foram detectados
+1. **DTO próprio para a linha do extrato, sem necessidade (detectado na minha revisão).** A IA criou `SettlementStatementEntryResponse` e um record `Entry` na porta, para trazer o nome do cedente por join e omitir taxas e cotação. Perguntei por que existia; a IA reconheceu que nenhum dos motivos obrigava e que coleção e item deveriam ter o mesmo formato. Decisão minha: apagar os dois tipos. A porta passou a devolver `Settlement` e a rota, o `SettlementResponse`. É o anti-padrão "volume sem critério" do `CLAUDE.md`.
+
+### Verificação executada
+- `./mvnw verify`: 136 testes, 0 falhas, antes e depois da troca do formato da linha.
+- Os 7 testes do extrato cobrem: fronteiras do período em datas de Brasília, cedente, moeda (com o `CAST` do enum), ordem e paginação com empate de instante, formato da linha e os 400.
+- Compose: o container foi recriado com a imagem nova; `GET /settlements` responde 200 e o `/v3/api-docs` lista os seis parâmetros, todos opcionais.
+- Medição da simulação (critério `Simulação: p95 < 50 ms` do SPEC, que até aqui ninguém tinha medido; script temporário, descartado). Local, Docker, Postgres real, contêiner `api` já aquecido, todas as requisições com 200, tempo medido no cliente (ida e volta por `localhost`). Com 1 e 8 clientes: 800 requisições por cenário depois de 200 de aquecimento; com 100 clientes: 4.000 depois de 400.
+
+  | Cenário | 1 cliente (p50 / p95 / p99) | 8 clientes | 100 clientes |
+  |---|---|---|---|
+  | BRL, 90 dias (prazo inteiro, `pow` exato) | 1,0 / 1,5 / 2,3 ms | 2,5 / 8,9 / 27,4 ms | 7,6 / 22,2 / 34,3 ms |
+  | BRL, 45 dias (prazo fracionário, `exp`/`ln`) | 0,9 / 2,0 / 3,8 ms | 2,0 / 4,5 / 6,7 ms | 8,6 / 25,7 / 65,0 ms |
+  | USD, 90 dias (cotação já gravada) | 0,8 / 1,1 / 2,0 ms | 1,9 / 3,9 / 7,0 ms | 8,3 / 21,2 / 28,8 ms |
+
+  O p95 ficou entre 1,1 e 25,7 ms, abaixo de 50 ms em todos os cenários, inclusive com 100 clientes simultâneos (o máximo isolado foi 101 ms, e o p99 do cheque chegou a 65 ms). Uma segunda rodada de 1 e 8 clientes, feita por engano com o mesmo script, deu p95 de 0,8 a 2,6 ms: a variação entre rodadas é grande, então os números valem como ordem de grandeza. Limites: o USD usou a cotação já gravada (sem chamar o provedor, que pode levar segundos quando a cotação passa de 15 min); é máquina de desenvolvimento; o cliente de teste (Python, mesma máquina) divide CPU com o servidor e infla os tempos com 100 clientes; e o pool de conexões não está configurado (padrão do Hikari); não verifiquei se a espera por conexão explica a alta de p50 com 100 clientes.
