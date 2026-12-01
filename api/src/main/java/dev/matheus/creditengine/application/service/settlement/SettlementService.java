@@ -20,6 +20,7 @@ import dev.matheus.creditengine.application.shared.Instants;
 import dev.matheus.creditengine.domain.receivable.Receivable;
 import dev.matheus.creditengine.domain.receivable.ReceivableAlreadySettledException;
 import dev.matheus.creditengine.domain.settlement.Settlement;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -46,6 +47,7 @@ public class SettlementService {
     private final SimulationService simulationService;
     private final TransactionTemplate transaction;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
 
     public SettlementOutcome settle(SettleCommand command) {
         Optional<SettlementOutcome> replay = replayIfKnown(command);
@@ -78,6 +80,9 @@ public class SettlementService {
         } catch (ConcurrentUpdateException e) {
             return resolveConflict(command, e);
         }
+        
+        meterRegistry.counter("settlements_total",
+                "currency", settlement.paymentCurrency().name(), "type", receivable.type().name()).increment();
         log.info("Liquidação {} gravada: recebível {}, {} {} (chave {})", settlement.id(), receivable.id(),
                 settlement.paidAmount().amount().toPlainString(), settlement.paymentCurrency(),
                 command.idempotencyKey());
