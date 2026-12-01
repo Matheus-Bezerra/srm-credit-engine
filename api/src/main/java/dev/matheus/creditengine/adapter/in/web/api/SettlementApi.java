@@ -2,20 +2,24 @@ package dev.matheus.creditengine.adapter.in.web.api;
 
 import java.util.UUID;
 
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import dev.matheus.creditengine.adapter.in.web.dto.PageResponse;
 import dev.matheus.creditengine.adapter.in.web.dto.error.ApiProblem;
 import dev.matheus.creditengine.adapter.in.web.dto.settlement.BatchSettleRequest;
 import dev.matheus.creditengine.adapter.in.web.dto.settlement.BatchSettlementResponse;
 import dev.matheus.creditengine.adapter.in.web.dto.settlement.SettleRequest;
 import dev.matheus.creditengine.adapter.in.web.dto.settlement.SettlementResponse;
+import dev.matheus.creditengine.adapter.in.web.dto.settlement.SettlementStatementParams;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;
@@ -111,6 +115,22 @@ public interface SettlementApi {
     @GetMapping(path = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     SettlementResponse find(@Parameter(description = "Id da liquidação") @PathVariable UUID id);
 
+    @Operation(summary = "Extrato de liquidações, mais recentes primeiro",
+            description = """
+                    Filtros opcionais e combináveis: período (datas de Brasília, inclusivas nas duas pontas), \
+                    cedente e moeda de pagamento. Paginação no servidor. Um cedente inexistente devolve a página \
+                    vazia, porque é um filtro e não a busca de um recurso.""")
+    @ApiResponse(responseCode = "200", description = "Uma página do extrato")
+    @ApiResponse(responseCode = "400",
+            description = "Data, cedente ou moeda em formato inválido, período invertido (from depois de to), "
+                    + "página negativa ou tamanho fora de 1 a 100",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ApiProblem.class),
+                    examples = @ExampleObject(name = "Período invertido", value = Examples.INVERTED_PERIOD)))
+    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
+    PageResponse<SettlementResponse> list(
+            @ParameterObject @ModelAttribute SettlementStatementParams params);
+
     /** Exemplos de erro, conferidos pelo {@code ApiProblemContractTest} (campos e status, não o texto). */
     final class Examples {
 
@@ -143,6 +163,11 @@ public interface SettlementApi {
         static final String SETTLEMENT_NOT_FOUND = """
                 {"title": "Liquidação não encontrada", "status": 404, "detail": "Liquidação \
                 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d não encontrada"}""";
+
+        static final String INVERTED_PERIOD = """
+                {"title": "Dados inválidos", "status": 400, "detail": "Um ou mais campos estão ausentes ou em \
+                formato inválido", "errors": [{"field": "period", "messages": ["a data final (to) deve ser igual \
+                ou posterior à inicial (from)"]}]}""";
 
         private Examples() {
         }
