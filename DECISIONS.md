@@ -59,3 +59,13 @@ O que foi deliberadamente cortado ou simplificado, e por quê. Atualizado quando
 | **Corpo da liquidação só com `receivableId` e moeda** | Valor, prazo, taxas e câmbio são calculados no servidor na hora; aceitar valor do cliente permitiria pagar o que a tela mostrou, e não o que vale agora. | — |
 | **Sem chave natural do título** | O enunciado não traz número da duplicata ou do cheque, então cadastrar o mesmo título duas vezes cria dois recebíveis. | Com o número do título: `UNIQUE(cedente, número)`. |
 | **Vencimento de hoje ou do passado recusado já no cadastro (422)** | A liquidação é em D+0, então esse título nunca poderia ser liquidado. A regra vale no cadastro; um título que vence depois de cadastrado recebe 422 na liquidação. | — |
+
+## Etapa 6 — Extrato
+
+| Decisão | Por quê | Quando revisitar |
+|---|---|---|
+| **SQL nativo (`JdbcClient`) só no extrato, sem service** | É o diferencial que o enunciado cita para relatórios. O `WHERE` junta trechos fixos com parâmetros nomeados (nada concatenado), e o enum exige `CAST` (etapa 2). Descartado: `(:x IS NULL OR col = :x)`, que força plano genérico. O controller chama a porta direto (atalho de duas camadas) e total e página rodam em `REPEATABLE READ`, para não divergirem. | Se o extrato ganhar regra de negócio. |
+| **A coleção devolve o mesmo `SettlementResponse` do `GET /settlements/{id}`** | Um só formato, sem DTO extra. O nome do cedente o frontend resolve pelo `assignorId` com `GET /assignors`. Descartado: DTO próprio do grid com `assignorName` por join. | Se o grid precisar de campos que não são da liquidação. |
+| **Filtros opcionais e paginação offset** (`page`/`size`) | O operador vê tudo antes de filtrar, e o grid precisa do total de páginas. Limites: sem período, o `COUNT` percorre todas as linhas que batem; páginas fundas custam mais, e liquidação nova desloca as páginas já vistas. | Com milhões de linhas: período máximo (ex.: 90 dias) e paginação por cursor (`settled_at`, `id`). |
+| **Sem totais agregados** | O enunciado pede filtros e paginação. Somar BRL com USD seria erro, e agrupar por moeda seria escopo extra. | Se a mesa pedir o fechamento do período. |
+| **Sem critério de volume (100 mil liquidações) e sem medição** | O número era nosso, não do enunciado, e saiu do SPEC. Os índices da V1 continuam, mas **não medi nem rodei `EXPLAIN`**. O comentário da V1 que cita o número não foi editado, para não mudar o checksum do Flyway. | Antes de afirmar desempenho: gerar volume e usar `EXPLAIN ANALYZE`. |

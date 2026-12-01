@@ -36,6 +36,14 @@ public final class SettlementCalendar {
     }
 
     /**
+     * O primeiro instante do dia em Brasília. Usa {@code atStartOfDay(ZONE)}, e não {@code toInstant(meia-noite)}:
+     * quando havia horário de verão, a mudança era à meia-noite, e nesse dia o primeiro instante era 01:00.
+     */
+    public static Instant startOfDay(LocalDate date) {
+        return date.atStartOfDay(ZONE).toInstant();
+    }
+
+    /**
      * O instante como texto para mensagens, no formato do JSON da API. {@code LocalDateTime.toString()} omitiria os
      * segundos zerados ("07:00") e a mensagem não bateria com o que a API devolve.
      */
