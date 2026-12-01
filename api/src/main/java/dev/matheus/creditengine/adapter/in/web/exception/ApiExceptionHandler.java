@@ -22,84 +22,22 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import dev.matheus.creditengine.application.service.fx.DuplicateFxRateException;
-import dev.matheus.creditengine.application.service.fx.FxRateUnavailableException;
-import dev.matheus.creditengine.application.service.fx.InvalidFxRateException;
-import dev.matheus.creditengine.application.service.receivable.AssignorNotFoundException;
-import dev.matheus.creditengine.application.service.receivable.ReceivableNotFoundException;
-import dev.matheus.creditengine.application.service.settlement.IdempotencyKeyReusedException;
-import dev.matheus.creditengine.application.service.settlement.SettlementNotFoundException;
-import dev.matheus.creditengine.domain.exception.InvalidPricingInputException;
-import dev.matheus.creditengine.domain.exception.NonPositiveTermException;
-import dev.matheus.creditengine.domain.receivable.ReceivableAlreadySettledException;
-import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
 
 /**
  * Traduz erros para {@code application/problem+json} (RFC 9457), com título e detalhe em português e sem stack
- * trace. Regra dos status: 400 = requisição malformada (o cliente corrige o formato); 422 = bem formada, mas a regra
- * de negócio recusa; 409 = conflito com o que já está gravado; 503 = dependência fora, tente de novo.
+ * trace. A regra dos status está em {@link ExceptionProblems}.
  */
-@Slf4j
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler(NonPositiveTermException.class)
-    ProblemDetail handleNonPositiveTerm(NonPositiveTermException ex) {
-        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Prazo inválido", ex.getMessage());
-    }
-
-    @ExceptionHandler(InvalidPricingInputException.class)
-    ProblemDetail handleInvalidPricingInput(InvalidPricingInputException ex) {
-        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Precificação recusada", ex.getMessage());
-    }
-
-    @ExceptionHandler(InvalidFxRateException.class)
-    ProblemDetail handleInvalidFxRate(InvalidFxRateException ex) {
-        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Cotação recusada", ex.getMessage());
-    }
-
-    @ExceptionHandler(DuplicateFxRateException.class)
-    ProblemDetail handleDuplicateFxRate(DuplicateFxRateException ex) {
-        return problem(HttpStatus.CONFLICT, "Cotação já registrada", ex.getMessage());
-    }
-
-    @ExceptionHandler(FxRateUnavailableException.class)
-    ProblemDetail handleFxRateUnavailable(FxRateUnavailableException ex) {
-        log.warn("Requisição recusada sem cotação válida: {}", ex.getMessage());
-        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Câmbio indisponível", ex.getMessage());
-    }
-
-    @ExceptionHandler(ReceivableNotFoundException.class)
-    ProblemDetail handleReceivableNotFound(ReceivableNotFoundException ex) {
-        return problem(HttpStatus.NOT_FOUND, "Recebível não encontrado", ex.getMessage());
-    }
-
-    @ExceptionHandler(AssignorNotFoundException.class)
-    ProblemDetail handleAssignorNotFound(AssignorNotFoundException ex) {
-        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Cedente inexistente", ex.getMessage());
-    }
-
-    @ExceptionHandler(ReceivableAlreadySettledException.class)
-    ProblemDetail handleAlreadySettled(ReceivableAlreadySettledException ex) {
-        return problem(HttpStatus.CONFLICT, "Recebível já liquidado", ex.getMessage());
-    }
-
-    @ExceptionHandler(IdempotencyKeyReusedException.class)
-    ProblemDetail handleIdempotencyKeyReused(IdempotencyKeyReusedException ex) {
-        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Chave de idempotência reutilizada", ex.getMessage());
-    }
-
-    @ExceptionHandler(SettlementNotFoundException.class)
-    ProblemDetail handleSettlementNotFound(SettlementNotFoundException ex) {
-        return problem(HttpStatus.NOT_FOUND, "Liquidação não encontrada", ex.getMessage());
-    }
-
+    /**
+     * Toda exceção que não é do próprio Spring MVC (essas o {@link ResponseEntityExceptionHandler} trata, com os
+     * ajustes abaixo). O status e o título vêm da tabela única em {@link ExceptionProblems}.
+     */
     @ExceptionHandler(Exception.class)
-    ProblemDetail handleUnexpected(Exception ex) {
-        log.error("Erro inesperado ao processar a requisição", ex);
-        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno",
-                "Não foi possível processar a requisição. Tente novamente mais tarde");
+    ProblemDetail handle(Exception ex) {
+        return ExceptionProblems.of(ex);
     }
 
     /** Bean Validation: um 400 com todos os campos inválidos de uma vez, para o formulário marcar cada um. */
@@ -168,8 +106,6 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
-        problem.setTitle(title);
-        return problem;
+        return ExceptionProblems.problem(status, title, detail);
     }
 }
