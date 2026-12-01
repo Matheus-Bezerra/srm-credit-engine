@@ -6,7 +6,7 @@ import dev.matheus.creditengine.application.service.pricing.Simulation;
 import dev.matheus.creditengine.domain.Currency;
 import dev.matheus.creditengine.domain.pricing.PricingResult;
 import dev.matheus.creditengine.adapter.in.web.dto.fx.FxRateResponse;
-import dev.matheus.creditengine.adapter.in.web.dto.Decimals;
+import dev.matheus.creditengine.adapter.in.web.format.Decimals;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Resultado da simulação, com tudo o que entrou no cálculo")

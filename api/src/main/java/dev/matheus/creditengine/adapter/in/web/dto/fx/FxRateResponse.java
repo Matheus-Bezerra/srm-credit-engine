@@ -7,7 +7,7 @@ import dev.matheus.creditengine.domain.Currency;
 import dev.matheus.creditengine.domain.fx.FxQuote;
 import dev.matheus.creditengine.domain.fx.FxRateSource;
 import dev.matheus.creditengine.domain.pricing.SettlementCalendar;
-import dev.matheus.creditengine.adapter.in.web.dto.Decimals;
+import dev.matheus.creditengine.adapter.in.web.format.Decimals;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Cotação de câmbio: quantas unidades de quoteCurrency valem 1 baseCurrency")

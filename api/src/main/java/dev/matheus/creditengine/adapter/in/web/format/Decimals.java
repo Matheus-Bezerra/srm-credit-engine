@@ -1,12 +1,16 @@
-package dev.matheus.creditengine.adapter.in.web.dto;
+package dev.matheus.creditengine.adapter.in.web.format;
 
 import java.math.BigDecimal;
 
 import dev.matheus.creditengine.domain.Money;
 
 /**
- * Formatação de decimais para o JSON: sempre string, nunca notação científica. Público porque as respostas de
- * {@code pricing} e de {@code fx} usam os mesmos formatos.
+ * Formato dos decimais no JSON da API, compartilhado pelos DTOs: sempre string e nunca notação científica (um número
+ * JSON viraria {@code double} no cliente JavaScript).
+ *
+ * <p>Fica no adapter web, e não na aplicação: string com ponto é decisão do transporte HTTP. Outro adapter (um CSV
+ * para o administrador, um evento Avro) teria o seu próprio formato. A regra de dinheiro em si (2 casas,
+ * HALF_EVEN) é do domínio, em {@code Money}.
  */
 public final class Decimals {
 
