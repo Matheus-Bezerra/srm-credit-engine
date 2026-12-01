@@ -39,6 +39,12 @@ fx:
     max-age: ${FX_MAX_AGE:4h}
     # Cotação gravada há menos que isso é usada sem chamar o provedor (mesma janela de publicação do mock).
     refresh-interval: ${FX_REFRESH_INTERVAL:15m}
+  scheduler:
+    # Job que mantém a cotação fresca sem depender de tráfego (ver FxRateRefreshJob). O sob demanda continua valendo.
+    enabled: ${FX_SCHEDULER_ENABLED:true}
+    interval: ${FX_SCHEDULER_INTERVAL:15m}
+    # Espera antes do primeiro ciclo; 0 = atualiza assim que a aplicação sobe.
+    initial-delay: ${FX_SCHEDULER_INITIAL_DELAY:0s}
   mock:
     # Injeção de falhas do provedor simulado; em produção ficariam 0.
     latency: ${FX_MOCK_LATENCY:0ms}
