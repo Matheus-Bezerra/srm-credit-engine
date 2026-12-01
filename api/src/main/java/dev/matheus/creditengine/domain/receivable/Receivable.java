@@ -44,4 +44,17 @@ public record Receivable(UUID id,
         return new Receivable(UUID.randomUUID(), assignorId, type, faceValue, dueDate, ReceivableStatus.PENDING, 0,
                 createdAt);
     }
+
+    /**
+     * O mesmo título, liquidado. A versão não muda aqui: quem a incrementa é o banco, no UPDATE que confere a versão
+     * lida (optimistic lock).
+     *
+     * @throws ReceivableAlreadySettledException se já estava liquidado
+     */
+    public Receivable settle() {
+        if (status == ReceivableStatus.SETTLED) {
+            throw new ReceivableAlreadySettledException(id);
+        }
+        return new Receivable(id, assignorId, type, faceValue, dueDate, ReceivableStatus.SETTLED, version, createdAt);
+    }
 }

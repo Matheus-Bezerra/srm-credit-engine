@@ -52,6 +52,9 @@ class ApiProblemContractTest extends ApiIntegrationTest {
                  "dueDate": "%s"}""".formatted(UUID.randomUUID(), TODAY.plusDays(30)), 422));
         bodies.add(get("/receivables/" + UUID.randomUUID(), 404));
         bodies.add(get("/receivables?size=0", 400));
+        bodies.add(post("/settlements", """
+                {"receivableId": "%s", "paymentCurrency": "BRL"}""".formatted(UUID.randomUUID()), 400));
+        bodies.add(get("/settlements/" + UUID.randomUUID(), 404));
 
         for (String body : bodies) {
             assertDocumentedShape(mapper.readTree(body));

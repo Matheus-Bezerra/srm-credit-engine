@@ -35,4 +35,14 @@ class ReceivableTest {
                 new Money(new BigDecimal("100.00"), Currency.USD), DUE, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    /** SPEC P9: um título é liquidado no máximo uma vez. */
+    @Test
+    void settledReceivableCannotBeSettledAgain() {
+        Receivable settled = Receivable.register(UUID.randomUUID(), ReceivableType.CHEQUE_PRE_DATADO,
+                new Money(new BigDecimal("25000.00"), Currency.BRL), DUE, NOW).settle();
+
+        assertThat(settled.status()).isEqualTo(ReceivableStatus.SETTLED);
+        assertThatThrownBy(settled::settle).isInstanceOf(ReceivableAlreadySettledException.class);
+    }
 }

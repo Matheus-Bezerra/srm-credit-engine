@@ -15,6 +15,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -25,8 +27,11 @@ import dev.matheus.creditengine.application.service.fx.FxRateUnavailableExceptio
 import dev.matheus.creditengine.application.service.fx.InvalidFxRateException;
 import dev.matheus.creditengine.application.service.receivable.AssignorNotFoundException;
 import dev.matheus.creditengine.application.service.receivable.ReceivableNotFoundException;
+import dev.matheus.creditengine.application.service.settlement.IdempotencyKeyReusedException;
+import dev.matheus.creditengine.application.service.settlement.SettlementNotFoundException;
 import dev.matheus.creditengine.domain.exception.InvalidPricingInputException;
 import dev.matheus.creditengine.domain.exception.NonPositiveTermException;
+import dev.matheus.creditengine.domain.receivable.ReceivableAlreadySettledException;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
 
@@ -75,6 +80,21 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Cedente inexistente", ex.getMessage());
     }
 
+    @ExceptionHandler(ReceivableAlreadySettledException.class)
+    ProblemDetail handleAlreadySettled(ReceivableAlreadySettledException ex) {
+        return problem(HttpStatus.CONFLICT, "Recebível já liquidado", ex.getMessage());
+    }
+
+    @ExceptionHandler(IdempotencyKeyReusedException.class)
+    ProblemDetail handleIdempotencyKeyReused(IdempotencyKeyReusedException ex) {
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Chave de idempotência reutilizada", ex.getMessage());
+    }
+
+    @ExceptionHandler(SettlementNotFoundException.class)
+    ProblemDetail handleSettlementNotFound(SettlementNotFoundException ex) {
+        return problem(HttpStatus.NOT_FOUND, "Liquidação não encontrada", ex.getMessage());
+    }
+
     @ExceptionHandler(Exception.class)
     ProblemDetail handleUnexpected(Exception ex) {
         log.error("Erro inesperado ao processar a requisição", ex);
@@ -112,6 +132,18 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             detail = "O campo '" + field + "' tem valor ou formato inválido";
         }
         return respond(problem(HttpStatus.BAD_REQUEST, "Corpo da requisição inválido", detail), headers, request);
+    }
+
+    /** Hoje o único cabeçalho obrigatório é o Idempotency-Key da liquidação. */
+    @Override
+    protected ResponseEntity<Object> handleServletRequestBindingException(ServletRequestBindingException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        if (ex instanceof MissingRequestHeaderException missing) {
+            return respond(problem(HttpStatus.BAD_REQUEST, "Cabeçalho obrigatório ausente",
+                    "Informe o cabeçalho " + missing.getHeaderName()), headers, request);
+        }
+        return respond(problem(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                "A requisição não tem um parâmetro obrigatório"), headers, request);
     }
 
     @Override

@@ -79,6 +79,12 @@ class ReceivableEntity {
         return entity;
     }
 
+    /** Só o status e o horário mudam depois do cadastro; o resto do título é fixo. */
+    void changeStatus(ReceivableStatus newStatus, Instant at) {
+        this.status = newStatus;
+        this.updatedAt = at;
+    }
+
     Receivable toDomain() {
         return new Receivable(id, assignorId, type, new Money(faceValue, Currency.BRL), dueDate, status, version,
                 createdAt);

@@ -1,13 +1,16 @@
 package dev.matheus.creditengine.adapter.out.persistence.receivable;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
+import dev.matheus.creditengine.application.port.out.persistence.ConcurrentUpdateException;
 import dev.matheus.creditengine.application.port.out.persistence.ReceivableRepository;
 import dev.matheus.creditengine.application.shared.PageResult;
 import dev.matheus.creditengine.domain.receivable.Receivable;
@@ -31,6 +34,26 @@ class ReceivableRepositoryAdapter implements ReceivableRepository {
     @Override
     public Optional<Receivable> findById(UUID id) {
         return jpa.findById(id).map(ReceivableEntity::toDomain);
+    }
+
+    @Override
+    public void updateStatus(Receivable receivable, Instant updatedAt) {
+        ReceivableEntity entity = jpa.findById(receivable.id())
+                .orElseThrow(() -> new IllegalStateException("Recebível sumiu: " + receivable.id()));
+        // A versão lida antes de precificar precisa ser a atual: se mudou, o preço foi calculado sobre um estado velho.
+        if (entity.getVersion() != receivable.version()) {
+            throw new ConcurrentUpdateException("O recebível " + receivable.id() + " mudou desde a leitura (versão "
+                    + receivable.version() + ", agora " + entity.getVersion() + ")", null);
+        }
+        entity.changeStatus(receivable.status(), updatedAt);
+        try {
+            // flush agora: o UPDATE ... WHERE version = ? sai aqui e trava a linha; se outra transação confirmou no
+            // meio do caminho, a falha aparece neste ponto e não no commit.
+            jpa.saveAndFlush(entity);
+        } catch (OptimisticLockingFailureException e) {
+            throw new ConcurrentUpdateException("O recebível " + receivable.id() + " foi alterado por outra transação",
+                    e);
+        }
     }
 
     @Override
