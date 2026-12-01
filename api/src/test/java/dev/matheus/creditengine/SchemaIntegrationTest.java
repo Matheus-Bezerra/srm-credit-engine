@@ -23,10 +23,12 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTe
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import dev.matheus.creditengine.domain.Currency;
 import dev.matheus.creditengine.domain.ReceivableType;
+import dev.matheus.creditengine.domain.fx.FxRateSource;
 
 /**
  * Sobe a aplicação inteira contra um Postgres real: prova que as migrações aplicam, que o Hibernate
@@ -37,6 +39,7 @@ import dev.matheus.creditengine.domain.ReceivableType;
 @AutoConfigureRestTestClient
 // @SpringBootTest não liga exportadores de métricas por padrão; sem isto /actuator/prometheus responde 404.
 @AutoConfigureMetrics
+@TestPropertySource(properties = "fx.scheduler.enabled=false")
 class SchemaIntegrationTest {
 
 	private static final UUID ALFA = UUID.fromString("a5519000-0000-4000-8000-000000000001");
@@ -116,11 +119,12 @@ class SchemaIntegrationTest {
 				Arrays.stream(javaEnum.getEnumConstants()).map(Enum::name).toArray(String[]::new));
 	}
 
-	// receivable_status e fx_rate_source entram aqui quando ganharem enum Java (etapas 4 e 5).
+	// receivable_status entra aqui quando ganhar enum Java (etapa 5).
 	static Stream<Arguments> javaEnumsMirroredInDatabase() {
 		return Stream.of(
 				Arguments.of("currency", Currency.class),
-				Arguments.of("receivable_type", ReceivableType.class));
+				Arguments.of("receivable_type", ReceivableType.class),
+				Arguments.of("fx_rate_source", FxRateSource.class));
 	}
 
 	@Test

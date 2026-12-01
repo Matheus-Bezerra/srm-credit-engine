@@ -32,3 +32,56 @@ management:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+fx:
+  rates:
+    # Idade máxima de uma cotação para pagamento (SPEC P7). Vale também para o fallback da P8.
+    max-age: ${FX_MAX_AGE:4h}
+    # Cotação gravada há menos que isso é usada sem chamar o provedor (mesma janela de publicação do mock).
+    refresh-interval: ${FX_REFRESH_INTERVAL:15m}
+  scheduler:
+    # Job que mantém a cotação fresca sem depender de tráfego (ver FxRateRefreshJob). O sob demanda continua valendo.
+    enabled: ${FX_SCHEDULER_ENABLED:true}
+    interval: ${FX_SCHEDULER_INTERVAL:15m}
+    # Espera antes do primeiro ciclo; 0 = atualiza assim que a aplicação sobe.
+    initial-delay: ${FX_SCHEDULER_INITIAL_DELAY:0s}
+  mock:
+    # Injeção de falhas do provedor simulado; em produção ficariam 0.
+    latency: ${FX_MOCK_LATENCY:0ms}
+    failure-rate: ${FX_MOCK_FAILURE_RATE:0}
+
+# Resiliência da chamada ao provedor de câmbio (SPEC P8). Ordem: Retry(CircuitBreaker(TimeLimiter(chamada))),
+# montada em ResilientFxRateProvider. Pior caso com o provedor travado: 3 tentativas x 2 s + 200 ms + 400 ms = 6,6 s,
+# até o circuito abrir; aberto, a recusa é imediata e entra o fallback da última cotação válida.
+resilience4j:
+  timelimiter:
+    instances:
+      fxProvider:
+        timeout-duration: 2s
+        cancel-running-future: true
+  circuitbreaker:
+    instances:
+      fxProvider:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 2
+        automatic-transition-from-open-to-half-open-enabled: true
+        record-exceptions:
+          - dev.matheus.creditengine.application.port.out.fx.FxProviderUnavailableException
+          - java.util.concurrent.TimeoutException
+  retry:
+    instances:
+      fxProvider:
+        # Total de chamadas, contando a primeira: 1 chamada + 2 retries.
+        max-attempts: 3
+        # Espera antes do 1º retry; com o multiplicador, 200 ms e depois 400 ms.
+        wait-duration: 200ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        # Circuito aberto (CallNotPermittedException) e erro de programação não são repetidos.
+        retry-exceptions:
+          - dev.matheus.creditengine.application.port.out.fx.FxProviderUnavailableException
+          - java.util.concurrent.TimeoutException

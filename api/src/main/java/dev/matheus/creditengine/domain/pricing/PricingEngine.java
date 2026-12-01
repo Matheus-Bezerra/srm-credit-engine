@@ -2,6 +2,7 @@ package dev.matheus.creditengine.domain.pricing;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
@@ -35,6 +36,14 @@ public final class PricingEngine {
                 throw new IllegalStateException("Nenhuma strategy de precificação para " + type);
             }
         }
+    }
+
+    /**
+     * Prazo entre a liquidação e o vencimento, sem precificar. Permite recusar vencimento vencido (422) antes de
+     * buscar câmbio: não faz sentido depender do provedor para dar um erro que não depende dele.
+     */
+    public Term termBetween(LocalDate settlementDate, LocalDate dueDate) {
+        return termConvention.termBetween(settlementDate, dueDate);
     }
 
     public PricingResult price(PricingRequest request) {

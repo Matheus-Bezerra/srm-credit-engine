@@ -69,3 +69,34 @@ Só o domínio, em Java puro: `Money` e `Currency`, `ExchangeRate`, `Term` e `Te
 ### Verificação executada
 - `./mvnw verify`: 44 testes, 0 falhas (38 de domínio, sem contexto Spring, e os 6 do `SchemaIntegrationTest` com Postgres via Testcontainers).
 - Nenhum `double`/`float` em `src/main`; nenhum import de Spring ou Jakarta em `domain`.
+
+## Etapa 4 — Câmbio e simulação
+
+### Plano dado à IA (resumo)
+Cotações com vigência, porta `FxRateProvider` com mock em processo (falhas injetáveis), timeout + retry + circuit breaker, fallback para a última cotação dentro de 4 h e endpoint manual. Simulação `POST /pricing/simulations` em BRL e USD com a taxa base vigente. Como são os primeiros endpoints, entram aqui o handler global (ProblemDetail) e o Swagger. Decisões minhas no plano: mock em processo (não WireMock), 503 na simulação sem cotação e o nome genérico `fetchRate(base, quote)` na porta.
+
+### Versões e fontes
+
+| Item | Versão | Fonte |
+|---|---|---|
+| `resilience4j-spring-boot4` | 2.4.0 | context7 (o módulo existe para o Boot 4) e `maven-metadata.xml` do Maven Central (última release). O POM declara Boot 4.0.0; roda no 4.2.0 com o BOM do Boot, confirmado pelos testes e pelo Compose. |
+
+### Erros da IA e como foram detectados
+1. **Implementação divergiu de uma decisão já registrada (detectado pela própria IA ao reler este arquivo).** Na etapa 2 ficou acertado que o provedor só seria chamado quando a cotação gravada fosse de uma janela anterior. A primeira versão do `FxRateService` chamava o provedor em toda simulação USD; os testes passavam, porque nenhum cobria a regra. A correção foi o `refresh-interval` de 15 min, com um teste que conta as chamadas ao provedor. Para provar que o teste vale, retirei o atalho de propósito: o teste falhou, e voltou a passar com o código restaurado.
+2. **Classe de outro módulo (detectado na compilação).** A IA usou `io.github.resilience4j.decorators.Decorators`, que fica em `resilience4j-all`, fora do starter. Em vez de mais uma dependência, a composição passou a usar `Retry.decorateCallable` e `CircuitBreaker.decorateCallable`, o que também deixou a ordem mais explícita.
+3. **Job agendado nomeado `...IT` (detectado ao conferir a contagem).** Eram 79 testes e acrescentei 3 (2 do job e 1 de fiação), então esperava 82, mas a suíte mostrou 81. O Surefire só roda `*Test`, e o `FxRateRefreshJobIT` nunca executou. Renomeado para `FxRateRefreshJobWiringTest`; a contagem foi a 82. Depois retirei o `@EnableScheduling` de propósito e o teste falhou, provando que ele cobre a fiação.
+4. **Causa errada para um erro intermitente (detectado ao ler o stack trace).** Um `ERROR ... Unexpected error occurred in scheduled task` apareceu em algumas rodadas da suíte, com todos os testes verdes. A IA supôs que o Testcontainers derrubava o Postgres antes de o agendador parar e adicionou `@DirtiesContext` com essa justificativa. Rodando de novo, o erro continuou em 2 de 3 rodadas; só ao capturar o stack trace apareceu a causa real: `NullPointerException` em `FxRateService.currentRate`, porque o job dispara na subida do contexto, quando o provedor falso (`@MockitoBean`) ainda não foi configurado pelo `@BeforeEach` e devolve `null`. Correção: `fx.scheduler.initial-delay` (0s em produção, 1s no teste). Não protegi o código contra `null`: um provedor real não devolve `null`, e proteger esconderia o problema do teste no código de produção. O `@DirtiesContext` ficou, com o comentário corrigido, por outro motivo (o job de 200 ms não deve continuar rodando no resto da suíte).
+5. **Stub do Mockito refeito com `when(...)` (detectado pelo teste).** A base dos testes deixa o provedor lançando exceção; um teste tentou trocar o comportamento com `when(mock.fetchRate(...))`, que chama o stub anterior e lança a exceção. Corrigido com `doReturn(...).when(mock)`.
+
+### Verificação executada
+- `./mvnw verify`: 86 testes, 0 falhas (5 rodadas seguidas, sem erro de agendador no log). Os 2 últimos são o `ApiProblemContractTest`: a resposta real de erro só tem os campos do `ApiProblem`, e cada exemplo do Swagger tem esses campos e o status da resposta onde aparece. Estraguei um exemplo de propósito (status trocado e um campo inventado) e o teste falhou. Novos nesta etapa: frescor da cotação na borda de 4 h; mock determinístico por janela; composição da resiliência (timeout, retry, circuito aberto sem chamar o provedor, erro de programação sem retry); regras do `FxRateService`; `ON CONFLICT` e vigência contra Postgres real; C1 e C3 **pela API**, com os valores como string; 400/409/422/503 em ProblemDetail; enum `fx_rate_source` comparado com o Postgres.
+- `docker compose up --build`:
+  - Swagger lista `/pricing/simulations`, `/fx-rates` e `/fx-rates/current`;
+  - simulação BRL de R$ 100.000 a 90 dias = `"92859.94"`;
+  - USD com a cotação do mock e com a manual;
+  - a `settlementDate` saiu no dia de São Paulo enquanto em UTC já era o dia seguinte (SPEC P1).
+- Com `FX_MOCK_FAILURE_RATE=1`:
+  - o circuito abriu (`resilience4j_circuitbreaker_state{state="open"} 1`);
+  - com ele aberto, a resposta caiu de ~600 ms para ~9 ms;
+  - a cotação manual dentro da janela foi servida como fallback.
+- Job de câmbio: com o Compose de pé, o job gravou a cotação do mock sem nenhuma requisição (ver contagem em `fx_rates` e o log do ciclo).

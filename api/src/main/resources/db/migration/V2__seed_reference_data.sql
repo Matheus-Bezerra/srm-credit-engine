@@ -3,7 +3,7 @@
 
 -- Taxa base de 1,00% a.m. (SPEC P2), vigente desde antes de qualquer liquidação.
 INSERT INTO base_rates (id, rate, valid_from)
-VALUES ('6f1b2c3d-0000-4000-8000-000000000001', 0.01000000, '2020-01-01T00:00:00Z');
+VALUES ('6f1b2c3d-0000-4000-8000-000000000001', 0.01000000, '2020-01-01T00:00:00-03:00');
 
 -- Cedentes fictícios, com dígitos verificadores de CNPJ válidos.
 INSERT INTO assignors (id, cnpj, name) VALUES

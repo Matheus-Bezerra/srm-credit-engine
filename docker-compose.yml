@@ -21,6 +21,9 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?defina POSTGRES_DB no .env (veja o .env.example)}
       DB_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env (veja o .env.example)}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env (veja o .env.example)}
+      # Injeção de falhas no provedor de câmbio simulado (0 = saudável). Ex.: FX_MOCK_FAILURE_RATE=1 docker compose up
+      FX_MOCK_FAILURE_RATE: ${FX_MOCK_FAILURE_RATE:-0}
+      FX_MOCK_LATENCY: ${FX_MOCK_LATENCY:-0ms}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
