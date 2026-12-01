@@ -7,8 +7,14 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -18,6 +24,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.client.RestTestClient;
+
+import dev.matheus.creditengine.domain.Currency;
+import dev.matheus.creditengine.domain.ReceivableType;
 
 /**
  * Sobe a aplicação inteira contra um Postgres real: prova que as migrações aplicam, que o Hibernate
@@ -89,6 +98,29 @@ class SchemaIntegrationTest {
 			.update())
 			.isInstanceOf(DataIntegrityViolationException.class)
 			.hasMessageContaining("invalid input value for enum currency");
+	}
+
+	/**
+	 * Cada enum do domínio existe duas vezes: no Java e como tipo nativo do Postgres. Se alguém mudar um lado
+	 * (ex.: ALTER TYPE currency ADD VALUE 'EUR') e esquecer o outro, este teste quebra no CI, não em produção.
+	 * O nome do tipo vem de uma lista fixa do teste, nunca de entrada externa; tipo não pode ser parâmetro em SQL.
+	 */
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("javaEnumsMirroredInDatabase")
+	void javaEnumMatchesPostgresEnum(String postgresType, Class<? extends Enum<?>> javaEnum) {
+		List<String> databaseValues = jdbc.sql("SELECT unnest(enum_range(NULL::" + postgresType + "))::text")
+			.query(String.class)
+			.list();
+
+		assertThat(databaseValues).containsExactlyInAnyOrder(
+				Arrays.stream(javaEnum.getEnumConstants()).map(Enum::name).toArray(String[]::new));
+	}
+
+	// receivable_status e fx_rate_source entram aqui quando ganharem enum Java (etapas 4 e 5).
+	static Stream<Arguments> javaEnumsMirroredInDatabase() {
+		return Stream.of(
+				Arguments.of("currency", Currency.class),
+				Arguments.of("receivable_type", ReceivableType.class));
 	}
 
 	@Test
