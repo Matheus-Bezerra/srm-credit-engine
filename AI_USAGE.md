@@ -60,7 +60,7 @@ Só o domínio, em Java puro: `Money` e `Currency`, `ExchangeRate`, `Term` e `Te
 
 ### Oráculo dos valores esperados
 - **C1 a C3:** valores do enunciado, sem cálculo nosso.
-- **Bordas de 1 e 31 dias:** valores do SPEC, recalculados pela IA com `decimal` do Python (34 dígitos), uma implementação independente do código Java. **45 dias (R$ 96.363,86):** calculado só por esse caminho. <!-- TODO(usuário): conferir à mão (planilha ou HP12C: 100000 / 1,025^1,5) e registrar aqui o resultado. -->
+- **Bordas de 1 e 31 dias:** valores do SPEC, recalculados pela IA com `decimal` do Python (34 dígitos), uma implementação independente do código Java. **45 dias (R$ 96.363,86):** a IA calculou por três caminhos que concordam até a 30ª casa: Python `decimal`, `bc` com `e(n·l(x))` e `bc` sem exp/ln, usando `1,025^1,5 = 1,025 × √1,025`. **Conferi o valor por conta própria**, fora da IA, antes de integrar a etapa.
 
 ### Erros da IA e como foram detectados
 1. **Testes e implementação escritos no mesmo passo (detectado pela própria IA ao rodar a suíte).** O plano dizia "testes primeiro", mas a IA gerou os testes e o código antes da primeira execução. Tudo passou de primeira, então nenhum teste tinha sido visto falhando. A correção foi inserir defeitos de propósito: com `HALF_UP` no lugar de `HALF_EVEN`, 2 testes do `MoneyTest` falham; com o prazo fracionário truncado em meses inteiros, os 3 testes de 1, 31 e 45 dias falham. Os dois defeitos foram revertidos.
