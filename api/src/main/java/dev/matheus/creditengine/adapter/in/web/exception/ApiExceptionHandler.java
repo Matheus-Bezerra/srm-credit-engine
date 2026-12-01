@@ -23,6 +23,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import dev.matheus.creditengine.application.service.fx.DuplicateFxRateException;
 import dev.matheus.creditengine.application.service.fx.FxRateUnavailableException;
 import dev.matheus.creditengine.application.service.fx.InvalidFxRateException;
+import dev.matheus.creditengine.application.service.receivable.AssignorNotFoundException;
+import dev.matheus.creditengine.application.service.receivable.ReceivableNotFoundException;
 import dev.matheus.creditengine.domain.exception.InvalidPricingInputException;
 import dev.matheus.creditengine.domain.exception.NonPositiveTermException;
 import lombok.extern.slf4j.Slf4j;
@@ -63,6 +65,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "Câmbio indisponível", ex.getMessage());
     }
 
+    @ExceptionHandler(ReceivableNotFoundException.class)
+    ProblemDetail handleReceivableNotFound(ReceivableNotFoundException ex) {
+        return problem(HttpStatus.NOT_FOUND, "Recebível não encontrado", ex.getMessage());
+    }
+
+    @ExceptionHandler(AssignorNotFoundException.class)
+    ProblemDetail handleAssignorNotFound(AssignorNotFoundException ex) {
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Cedente inexistente", ex.getMessage());
+    }
+
     @ExceptionHandler(Exception.class)
     ProblemDetail handleUnexpected(Exception ex) {
         log.error("Erro inesperado ao processar a requisição", ex);
@@ -77,7 +89,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         Map<String, List<String>> byField = ex.getBindingResult().getFieldErrors().stream()
                 .sorted(Comparator.comparing(FieldError::getField))
                 .collect(Collectors.groupingBy(FieldError::getField, LinkedHashMap::new,
-                        Collectors.mapping(FieldError::getDefaultMessage, Collectors.toList())));
+                        Collectors.mapping(ApiExceptionHandler::messageOf, Collectors.toList())));
         List<Map<String, Object>> errors = byField.entrySet().stream()
                 .map(e -> Map.<String, Object>of("field", e.getKey(), "messages", e.getValue()))
                 .toList();
@@ -108,6 +120,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(problem(HttpStatus.BAD_REQUEST, "Parâmetro inválido",
                 "O valor informado para o parâmetro '" + ex.getPropertyName() + "' tem formato inválido"),
                 headers, request);
+    }
+
+    /**
+     * Falha de conversão (ex.: {@code ?status=FOO}) vem com a mensagem técnica do Spring, em inglês e com nome de
+     * classe; troca por uma mensagem neutra. As demais são as mensagens das anotações de validação.
+     */
+    private static String messageOf(FieldError error) {
+        return error.isBindingFailure() ? "tem valor ou formato inválido" : error.getDefaultMessage();
     }
 
     private ResponseEntity<Object> respond(ProblemDetail problem, HttpHeaders headers, WebRequest request) {

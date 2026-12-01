@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import dev.matheus.creditengine.domain.Currency;
 import dev.matheus.creditengine.domain.ReceivableType;
 import dev.matheus.creditengine.domain.fx.FxRateSource;
+import dev.matheus.creditengine.domain.receivable.ReceivableStatus;
 
 /**
  * Sobe a aplicação inteira contra um Postgres real: prova que as migrações aplicam, que o Hibernate
@@ -148,12 +149,12 @@ class SchemaIntegrationTest {
 				Arrays.stream(javaEnum.getEnumConstants()).map(Enum::name).toArray(String[]::new));
 	}
 
-	// receivable_status entra aqui quando ganhar enum Java (etapa 5).
 	static Stream<Arguments> javaEnumsMirroredInDatabase() {
 		return Stream.of(
 				Arguments.of("currency", Currency.class),
 				Arguments.of("receivable_type", ReceivableType.class),
-				Arguments.of("fx_rate_source", FxRateSource.class));
+				Arguments.of("fx_rate_source", FxRateSource.class),
+				Arguments.of("receivable_status", ReceivableStatus.class));
 	}
 
 	@Test
