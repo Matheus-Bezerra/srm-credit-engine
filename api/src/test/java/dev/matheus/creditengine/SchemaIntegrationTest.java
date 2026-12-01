@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -29,6 +30,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import dev.matheus.creditengine.domain.Currency;
 import dev.matheus.creditengine.domain.ReceivableType;
 import dev.matheus.creditengine.domain.fx.FxRateSource;
+import dev.matheus.creditengine.domain.receivable.ReceivableStatus;
 
 /**
  * Sobe a aplicação inteira contra um Postgres real: prova que as migrações aplicam, que o Hibernate
@@ -91,6 +93,34 @@ class SchemaIntegrationTest {
 			.hasMessageContaining("ck_settlements_fx_matches_currency");
 	}
 
+	/** SPEC P12: a liquidação gravada não muda nem some, nem por SQL direto. */
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = {
+			"UPDATE settlements SET paid_amount = 1.00 WHERE id = :id",
+			"DELETE FROM settlements WHERE id = :id",
+			"UPDATE idempotency_keys SET request_hash = repeat('0', 64) WHERE settlement_id = :id",
+			"DELETE FROM idempotency_keys WHERE settlement_id = :id" })
+	void settlementAndItsIdempotencyKeyAreAppendOnly(String statement) {
+		UUID settlement = insertSettlement(insertReceivable(), "BRL", null, null, null);
+		insertIdempotencyKey(settlement);
+
+		assertThatThrownBy(() -> jdbc.sql(statement).param("id", settlement).update())
+			.hasMessageContaining("só aceita inclusão");
+		assertThat(jdbc.sql("SELECT paid_amount FROM settlements WHERE id = :id")
+			.param("id", settlement)
+			.query(BigDecimal.class)
+			.single()).isEqualByComparingTo("92859.94");
+	}
+
+	/** TRUNCATE não dispara trigger de linha: precisa do seu próprio. */
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "TRUNCATE settlements CASCADE", "TRUNCATE idempotency_keys" })
+	void appendOnlyTablesCannotBeTruncated(String statement) {
+		insertIdempotencyKey(insertSettlement(insertReceivable(), "BRL", null, null, null));
+
+		assertThatThrownBy(() -> jdbc.sql(statement).update()).hasMessageContaining("só aceita inclusão");
+	}
+
 	@Test
 	void fxRateWithUnsupportedCurrencyIsRejected() {
 		assertThatThrownBy(() -> jdbc.sql("""
@@ -119,12 +149,12 @@ class SchemaIntegrationTest {
 				Arrays.stream(javaEnum.getEnumConstants()).map(Enum::name).toArray(String[]::new));
 	}
 
-	// receivable_status entra aqui quando ganhar enum Java (etapa 5).
 	static Stream<Arguments> javaEnumsMirroredInDatabase() {
 		return Stream.of(
 				Arguments.of("currency", Currency.class),
 				Arguments.of("receivable_type", ReceivableType.class),
-				Arguments.of("fx_rate_source", FxRateSource.class));
+				Arguments.of("fx_rate_source", FxRateSource.class),
+				Arguments.of("receivable_status", ReceivableStatus.class));
 	}
 
 	@Test
@@ -153,6 +183,16 @@ class SchemaIntegrationTest {
 		return id;
 	}
 
+	private void insertIdempotencyKey(UUID settlement) {
+		jdbc.sql("""
+				INSERT INTO idempotency_keys (idempotency_key, request_hash, settlement_id)
+				VALUES (:key, repeat('a', 64), :settlement)
+				""")
+			.param("key", UUID.randomUUID().toString())
+			.param("settlement", settlement)
+			.update();
+	}
+
 	private UUID insertFxRate(OffsetDateTime validFrom) {
 		UUID id = UUID.randomUUID();
 		jdbc.sql("""
@@ -166,8 +206,9 @@ class SchemaIntegrationTest {
 	}
 
 	// Valores do golden case C1 (BRL) / C3 (USD); só a combinação moeda x câmbio varia entre os testes.
-	private void insertSettlement(UUID receivable, String currency, UUID fxRateId, BigDecimal fxRate,
+	private UUID insertSettlement(UUID receivable, String currency, UUID fxRateId, BigDecimal fxRate,
 			OffsetDateTime fxValidFrom) {
+		UUID id = UUID.randomUUID();
 		jdbc.sql("""
 				INSERT INTO settlements (id, receivable_id, assignor_id, receivable_type, face_value, payment_currency,
 				    settlement_date, term_days, base_rate, spread, present_value_brl, discount_brl, paid_amount,
@@ -176,7 +217,7 @@ class SchemaIntegrationTest {
 				    :today, 90, 0.01, 0.015, 92859.94, 7140.06, :paid,
 				    :fxRateId, :fxRate, :fxValidFrom)
 				""")
-			.param("id", UUID.randomUUID())
+			.param("id", id)
 			.param("receivable", receivable)
 			.param("assignor", ALFA)
 			.param("currency", currency)
@@ -186,6 +227,7 @@ class SchemaIntegrationTest {
 			.param("fxRate", fxRate)
 			.param("fxValidFrom", fxValidFrom)
 			.update();
+		return id;
 	}
 
 }

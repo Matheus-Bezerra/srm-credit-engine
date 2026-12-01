@@ -100,3 +100,19 @@ Cotações com vigência, porta `FxRateProvider` com mock em processo (falhas in
   - com ele aberto, a resposta caiu de ~600 ms para ~9 ms;
   - a cotação manual dentro da janela foi servida como fallback.
 - Job de câmbio: com o Compose de pé, o job gravou a cotação do mock sem nenhuma requisição (ver contagem em `fx_rates` e o log do ciclo).
+
+## Etapa 5 — Cadastro e liquidação
+
+### Plano dado à IA (resumo)
+Cadastro de recebíveis (`PENDING`), liquidação unitária e em lote com `Idempotency-Key` (UUID), optimistic lock com a versão lida antes do câmbio, câmbio buscado fora da transação, trigger de imutabilidade e leituras (`GET` de recebível, de liquidação, pendentes paginados e cedentes). Decisões minhas no plano: endpoint de lote, chave UUID obrigatória, origem do câmbio por join (sem coluna nova), chaves sem expiração e um commit revisado por vez. Antes de aprovar, questionei o caso de duas requisições com a mesma chave em andamento; a resposta (todo conflito espera a outra transação terminar, então a segunda devolve o replay) virou um teste determinístico no plano.
+
+### Erros da IA e como foram detectados
+1. **Utilitário no pacote de DTOs (detectado na minha revisão).** O `Decimals` (formato dos decimais no JSON) foi criado em `dto/` na etapa 4, embora não seja DTO: não tem estado e nunca é serializado. Nesta etapa a IA ainda acrescentou a regex de entrada nele e deixou o javadoc desatualizado. Ao ser questionada, primeiro propôs um pacote próprio e depois recuou para mantê-lo em `dto/` com o javadoc corrigido. A decisão foi minha: pacote `adapter/in/web/format`, num commit de refactor separado.
+2. **Duplo clique respondido com 409 numa janela de corrida (detectado pela minha pergunta na revisão).** O plano previa que o segundo pedido com a mesma chave sempre devolvesse a liquidação original. A IA tratou o conflito na escrita (o `UPDATE` com versão), mas deixou passar uma janela: se o primeiro pedido confirmar entre a checagem da chave e a leitura do recebível, o segundo vê o título já liquidado e responde 409, quando deveria ser 200. Não pagava duas vezes, mas respondia errado justamente ao caso que a idempotência existe para tratar. Correção: com o título já liquidado, a chave é relida antes do 409. Um teste unitário força cada janela na ordem exata (com threads ela é estreita demais para acontecer sob comando); retirei a correção de propósito e o teste falhou com o 409.
+
+### Verificação executada
+- `./mvnw verify`: 129 testes, 0 falhas, sem nenhum "Erro inesperado" no log. O commit do refactor do `ExceptionProblems` foi conferido sozinho, num worktree limpo: 125 testes, 0 falhas.
+- Concorrência, 5 rodadas seguidas sem falha; em todas o log mostrou 15 requisições perdendo a corrida na escrita, ou seja, as transações se sobrepuseram de verdade no Postgres.
+- Retirei a releitura da chave no conflito de propósito: os dois testes que dependem dela (mesma chave com threads e o determinístico) falharam com 409, e o de chaves diferentes seguiu passando. Retirei também a correção da janela de corrida e o teste unitário falhou. Em ambos, o código foi restaurado e conferido.
+- Compose: o container foi recriado com a imagem nova, o `/v3/api-docs` lista `/settlements`, `/settlements/batch` e `/settlements/{id}`, e um lote vazio responde 400.
+- Medição do lote (teste temporário, descartado; local, Docker, Postgres real): 100 itens em BRL levaram 507 ms na primeira rodada (JVM fria) e de 205 a 293 ms nas três seguintes; em USD, com a cotação já gravada, 359 ms e de 212 a 248 ms. O pior caso com o provedor de câmbio fora não foi medido, porque nos testes de API o provedor é um mock que falha na hora, sem passar pela resiliência; o valor do DECISIONS vem da configuração.

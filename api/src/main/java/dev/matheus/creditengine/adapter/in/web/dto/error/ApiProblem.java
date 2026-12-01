@@ -2,6 +2,8 @@ package dev.matheus.creditengine.adapter.in.web.dto.error;
 
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -9,10 +11,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * de verdade é o {@code ApiExceptionHandler}, com o {@code ProblemDetail} do Spring; este tipo só documenta.
  * O {@code ApiProblemContractTest} garante que os dois não divergem.
  *
+ * <p>No lote de liquidações ele também é serializado de verdade, como o problema de cada item recusado.
+ *
  * <p>Existe porque o schema padrão do {@code ProblemDetail} no Swagger desenha um {@code properties} aninhado e
  * valores de mentira, e não mostra o {@code errors}, que na resposta real vem solto no nível de cima.
  */
 @Schema(description = "Erro no formato RFC 9457 (Problem Details), com título e detalhe em português")
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record ApiProblem(
         @Schema(description = "Resumo curto do erro", example = "Dados inválidos") String title,
         @Schema(description = "Código HTTP, repetido no corpo", example = "400") int status,

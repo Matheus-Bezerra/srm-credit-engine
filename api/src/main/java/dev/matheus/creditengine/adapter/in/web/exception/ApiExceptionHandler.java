@@ -15,59 +15,29 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import dev.matheus.creditengine.application.service.fx.DuplicateFxRateException;
-import dev.matheus.creditengine.application.service.fx.FxRateUnavailableException;
-import dev.matheus.creditengine.application.service.fx.InvalidFxRateException;
-import dev.matheus.creditengine.domain.exception.InvalidPricingInputException;
-import dev.matheus.creditengine.domain.exception.NonPositiveTermException;
-import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
 
 /**
  * Traduz erros para {@code application/problem+json} (RFC 9457), com título e detalhe em português e sem stack
- * trace. Regra dos status: 400 = requisição malformada (o cliente corrige o formato); 422 = bem formada, mas a regra
- * de negócio recusa; 409 = conflito com o que já está gravado; 503 = dependência fora, tente de novo.
+ * trace. A regra dos status está em {@link ExceptionProblems}.
  */
-@Slf4j
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler(NonPositiveTermException.class)
-    ProblemDetail handleNonPositiveTerm(NonPositiveTermException ex) {
-        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Prazo inválido", ex.getMessage());
-    }
-
-    @ExceptionHandler(InvalidPricingInputException.class)
-    ProblemDetail handleInvalidPricingInput(InvalidPricingInputException ex) {
-        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Precificação recusada", ex.getMessage());
-    }
-
-    @ExceptionHandler(InvalidFxRateException.class)
-    ProblemDetail handleInvalidFxRate(InvalidFxRateException ex) {
-        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Cotação recusada", ex.getMessage());
-    }
-
-    @ExceptionHandler(DuplicateFxRateException.class)
-    ProblemDetail handleDuplicateFxRate(DuplicateFxRateException ex) {
-        return problem(HttpStatus.CONFLICT, "Cotação já registrada", ex.getMessage());
-    }
-
-    @ExceptionHandler(FxRateUnavailableException.class)
-    ProblemDetail handleFxRateUnavailable(FxRateUnavailableException ex) {
-        log.warn("Requisição recusada sem cotação válida: {}", ex.getMessage());
-        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Câmbio indisponível", ex.getMessage());
-    }
-
+    /**
+     * Toda exceção que não é do próprio Spring MVC (essas o {@link ResponseEntityExceptionHandler} trata, com os
+     * ajustes abaixo). O status e o título vêm da tabela única em {@link ExceptionProblems}.
+     */
     @ExceptionHandler(Exception.class)
-    ProblemDetail handleUnexpected(Exception ex) {
-        log.error("Erro inesperado ao processar a requisição", ex);
-        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno",
-                "Não foi possível processar a requisição. Tente novamente mais tarde");
+    ProblemDetail handle(Exception ex) {
+        return ExceptionProblems.of(ex);
     }
 
     /** Bean Validation: um 400 com todos os campos inválidos de uma vez, para o formulário marcar cada um. */
@@ -77,7 +47,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         Map<String, List<String>> byField = ex.getBindingResult().getFieldErrors().stream()
                 .sorted(Comparator.comparing(FieldError::getField))
                 .collect(Collectors.groupingBy(FieldError::getField, LinkedHashMap::new,
-                        Collectors.mapping(FieldError::getDefaultMessage, Collectors.toList())));
+                        Collectors.mapping(ApiExceptionHandler::messageOf, Collectors.toList())));
         List<Map<String, Object>> errors = byField.entrySet().stream()
                 .map(e -> Map.<String, Object>of("field", e.getKey(), "messages", e.getValue()))
                 .toList();
@@ -102,6 +72,18 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(problem(HttpStatus.BAD_REQUEST, "Corpo da requisição inválido", detail), headers, request);
     }
 
+    /** Hoje o único cabeçalho obrigatório é o Idempotency-Key da liquidação. */
+    @Override
+    protected ResponseEntity<Object> handleServletRequestBindingException(ServletRequestBindingException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        if (ex instanceof MissingRequestHeaderException missing) {
+            return respond(problem(HttpStatus.BAD_REQUEST, "Cabeçalho obrigatório ausente",
+                    "Informe o cabeçalho " + missing.getHeaderName()), headers, request);
+        }
+        return respond(problem(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                "A requisição não tem um parâmetro obrigatório"), headers, request);
+    }
+
     @Override
     protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException ex, HttpHeaders headers,
             HttpStatusCode status, WebRequest request) {
@@ -110,14 +92,20 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 headers, request);
     }
 
+    /**
+     * Falha de conversão (ex.: {@code ?status=FOO}) vem com a mensagem técnica do Spring, em inglês e com nome de
+     * classe; troca por uma mensagem neutra. As demais são as mensagens das anotações de validação.
+     */
+    private static String messageOf(FieldError error) {
+        return error.isBindingFailure() ? "tem valor ou formato inválido" : error.getDefaultMessage();
+    }
+
     private ResponseEntity<Object> respond(ProblemDetail problem, HttpHeaders headers, WebRequest request) {
         return handleExceptionInternal(new IllegalStateException(problem.getDetail()), problem, headers,
                 HttpStatusCode.valueOf(problem.getStatus()), request);
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
-        problem.setTitle(title);
-        return problem;
+        return ExceptionProblems.problem(status, title, detail);
     }
 }

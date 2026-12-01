@@ -6,6 +6,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
+import dev.matheus.creditengine.adapter.in.web.format.Decimals;
 import dev.matheus.creditengine.domain.Currency;
 import dev.matheus.creditengine.domain.ReceivableType;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -22,8 +23,7 @@ public record SimulationRequest(
 
         @Schema(description = "Valor de face em BRL, string decimal com até 2 casas", example = "100000.00")
         @NotNull(message = "é obrigatório")
-        @Pattern(regexp = "^\\d{1,17}(\\.\\d{1,2})?$",
-                message = "deve ser um valor decimal com até 17 dígitos inteiros e 2 casas, ponto como separador")
+        @Pattern(regexp = Decimals.MONEY_PATTERN, message = Decimals.MONEY_PATTERN_MESSAGE)
         @DecimalMin(value = "0.01", message = "deve ser maior que zero")
         String faceValue,
 

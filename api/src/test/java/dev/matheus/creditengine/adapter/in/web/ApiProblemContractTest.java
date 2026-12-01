@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,17 @@ class ApiProblemContractTest extends ApiIntegrationTest {
                 {"baseCurrency": "USD", "quoteCurrency": "BRL", "rate": "5.4321", "validFrom": "2026-01-15T11:30:00"}""";
         post("/fx-rates", quote, 201);
         bodies.add(post("/fx-rates", quote, 409));
+        bodies.add(post("/receivables", """
+                {"assignorId": "%s", "receivableType": "CHEQUE_PRE_DATADO", "faceValue": "100.00",
+                 "dueDate": "%s"}""".formatted(UUID.randomUUID(), TODAY.plusDays(30)), 422));
+        bodies.add(get("/receivables/" + UUID.randomUUID(), 404));
+        bodies.add(get("/receivables?size=0", 400));
+        bodies.add(post("/settlements", """
+                {"receivableId": "%s", "paymentCurrency": "BRL"}""".formatted(UUID.randomUUID()), 400));
+        bodies.add(get("/settlements/" + UUID.randomUUID(), 404));
+        bodies.add(http.post().uri("/settlements/batch").contentType(MediaType.APPLICATION_JSON)
+                .header("Idempotency-Key", UUID.randomUUID().toString()).body("{\"items\": []}").exchange()
+                .expectStatus().isBadRequest().returnResult(String.class).getResponseBody());
 
         for (String body : bodies) {
             assertDocumentedShape(mapper.readTree(body));
@@ -83,6 +95,12 @@ class ApiProblemContractTest extends ApiIntegrationTest {
         }
         // Sem este piso o teste passaria vazio se os exemplos sumissem do Swagger.
         assertThat(examples).isGreaterThanOrEqualTo(7);
+    }
+
+    private String get(String uri, int expectedStatus) {
+        return http.get().uri(uri).exchange()
+                .expectStatus().isEqualTo(expectedStatus)
+                .returnResult(String.class).getResponseBody();
     }
 
     private String post(String uri, String json, int expectedStatus) {

@@ -21,6 +21,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import dev.matheus.creditengine.application.port.out.fx.FxProviderUnavailableException;
 import dev.matheus.creditengine.application.port.out.fx.FxRateProvider;
@@ -52,10 +53,26 @@ public abstract class ApiIntegrationTest {
     @MockitoBean
     protected FxRateProvider fxRateProvider;
 
+    @Autowired
+    protected TransactionTemplate transaction;
+
     @BeforeEach
-    void resetFxState() {
-        jdbc.sql("DELETE FROM fx_rates").update();
+    void resetState() {
+        purgeTransactionalData();
         when(fxRateProvider.fetchRate(any(), any())).thenThrow(new FxProviderUnavailableException("fora do ar"));
+    }
+
+    /**
+     * Liquidações e chaves de idempotência só aceitam INSERT (trigger da V3), então a limpeza entre testes desliga os
+     * triggers com {@code session_replication_role = replica}. Só superusuário pode fazer isso (o usuário do
+     * Testcontainers é), e é justamente o limite documentado do trigger. {@code SET LOCAL} vale só nesta transação:
+     * a conexão volta ao pool com os triggers ligados.
+     */
+    private void purgeTransactionalData() {
+        transaction.executeWithoutResult(status -> {
+            jdbc.sql("SET LOCAL session_replication_role = replica").update();
+            jdbc.sql("TRUNCATE idempotency_keys, settlements, receivables, fx_rates").update();
+        });
     }
 
     @TestConfiguration(proxyBeanMethods = false)
