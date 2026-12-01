@@ -1,6 +1,6 @@
 # Diagrama ER
 
-Esquema criado por `api/src/main/resources/db/migration/V1__create_schema.sql`. Tipos e precisões seguem o [SPEC §3](../SPEC.md#3-precisão-numérica).
+Esquema criado por `api/src/main/resources/db/migration/V1__create_schema.sql`; a `V3__settlement_immutability.sql` acrescenta os triggers de imutabilidade e um índice parcial. Tipos e precisões seguem o [SPEC §3](../SPEC.md#3-precisão-numérica).
 
 ```mermaid
 erDiagram
@@ -79,4 +79,6 @@ erDiagram
 - **`base_rates` e `fx_rates` têm vigência (`valid_from`).** Vale a linha de maior `valid_from` ≤ instante da liquidação. `fx_rates` é o histórico do que a fonte entregou; a `UNIQUE (base, quote, valid_from)` impede gravar a mesma publicação duas vezes.
 - **`idempotency_keys` fica em tabela própria** porque a chave é um conceito do protocolo HTTP, não do domínio de liquidação. Ela é gravada na mesma transação da liquidação (SPEC P10).
 - **Índices do extrato:** `settled_at`, `(assignor_id, settled_at)` e `(payment_currency, settled_at)` cobrem os três filtros com ordenação por data.
-- **A imutabilidade** (trigger que rejeita UPDATE/DELETE em `settlements`) entra na etapa 5, junto com o teste que a prova.
+- **Índice parcial `ix_receivables_pending_created_at`** (`created_at DESC` onde `status = 'PENDING'`): a lista de títulos pendentes do painel. Parcial porque os liquidados, que são a maioria com o tempo, não entram no índice.
+- **Imutabilidade (V3):** triggers rejeitam UPDATE, DELETE e TRUNCATE em `settlements` e em `idempotency_keys`; apagar a chave permitiria liquidar de novo com a mesma requisição. O TRUNCATE tem trigger próprio porque não dispara o de linha. O dono do esquema ou um superusuário ainda consegue desligar triggers; o limite e a defesa estão no `DECISIONS.md`.
+- **A origem do câmbio** (MOCK ou MANUAL) não é copiada para `settlements`: a leitura busca em `fx_rates` por `fx_rate_id`, porque a cotação gravada nunca muda.
