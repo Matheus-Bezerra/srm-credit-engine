@@ -72,7 +72,7 @@ Hexagonal pragmática, baseada em `../spring-hexagonal-architecture` e adaptada 
 
 - Código em inglês (classes, campos, rotas, tabelas).
 - Português em docs, mensagens de erro e validação, textos do Swagger e mensagens de log.
-- Horários em UTC (`timestamptz`, ISO-8601).
+- Horários guardados em `timestamptz` (o Postgres normaliza para UTC) e recebidos e devolvidos na API como data-hora de Brasília (`America/Sao_Paulo`), ISO-8601 **sem offset** (`2026-11-30T22:23:07`). Logs seguem em UTC.
 
 ## Como trabalhar
 
