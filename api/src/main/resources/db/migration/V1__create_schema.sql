@@ -1,5 +1,6 @@
 -- Esquema inicial. Tipos numéricos seguem o SPEC §3: valores NUMERIC(19,2), taxas NUMERIC(12,8),
--- câmbio NUMERIC(18,8). Horários sempre TIMESTAMPTZ (UTC).
+-- câmbio NUMERIC(18,8). Horários sempre TIMESTAMPTZ: o Postgres guarda o instante normalizado, e a API o devolve
+-- no fuso de Brasília (America/Sao_Paulo, ver DECISIONS.md).
 
 -- Tipos enumerados nativos. Para acrescentar um valor: ALTER TYPE ... ADD VALUE (o valor novo só pode ser
 -- usado depois do commit da migration). Remover ou renomear exige recriar o tipo (ver DECISIONS.md).
