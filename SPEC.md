@@ -61,8 +61,8 @@ Momento do arredondamento: (1) VP em BRL arredondado uma vez no fim; (2) se USD,
 |---|---|---|
 | Prazo mínimo aceito | vence em 1 dia | R$ 99.917,73 |
 | Mais de um mês comercial | vence em 31 dias | R$ 97.480,71 |
-| Prazo fracionário | 45 dias (1,5 mês) | valor pelo caminho `exp`/`ln` |
-| Empate exato no arredondamento | valor terminando em `.xx5` | arredonda para o par (half-even) |
+| Prazo fracionário | 45 dias (1,5 mês) | R$ 96.363,86 (caminho `exp`/`ln`) |
+| Empate exato no arredondamento | valor terminando em `.xx5` | arredonda para o par (half-even); testado no `Money`, porque um VP com empate exato não ocorre na prática |
 | Vencimento hoje ou no passado | prazo ≤ 0 | **422** |
 | Face zero ou negativa | `faceValue` ≤ 0 | **400** |
 

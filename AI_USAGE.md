@@ -52,3 +52,20 @@ Esqueleto via `start.spring.io`, ajustes do `pom.xml`, `application.yml`, migra�
 ### Verificação executada
 - `./mvnw verify`: 6 testes passaram (`SchemaIntegrationTest`, Postgres real via Testcontainers): tabelas criadas pelo Flyway, seed (base 0,01 e 3 cedentes), CHECK de câmbio rejeitando USD sem cotação e BRL com cotação, enum recusando `EUR` em `fx_rates`, `/actuator/prometheus` com 200.
 - `docker compose up --build`: `postgres` e `api` ficaram `healthy`. `/actuator/health` = `UP`, Swagger UI e `/v3/api-docs` = 200, target `api` do Prometheus `up`, datasource do Grafana "Successfully queried the Prometheus API", `\dt` com as 6 tabelas + `flyway_schema_history`.
+
+## Etapa 3 — Motor de precificação
+
+### Plano dado à IA (resumo)
+Só o domínio, em Java puro: `Money` e `Currency`, `ExchangeRate`, `Term` e `TermConvention` (dias corridos ÷ 30), `exp`/`ln` próprios em `DECIMAL128`, uma `PricingStrategy` por tipo e o `PricingEngine`. Testes de C1 a C3 e das bordas do SPEC. A simulação pela API ficou para a etapa 4 (decisão minha, para não fazer duas vezes).
+
+### Oráculo dos valores esperados
+- **C1 a C3:** valores do enunciado, sem cálculo nosso.
+- **Bordas de 1 e 31 dias:** valores do SPEC, recalculados pela IA com `decimal` do Python (34 dígitos), uma implementação independente do código Java. **45 dias (R$ 96.363,86):** calculado só por esse caminho. <!-- TODO(usuário): conferir à mão (planilha ou HP12C: 100000 / 1,025^1,5) e registrar aqui o resultado. -->
+
+### Erros da IA e como foram detectados
+1. **Testes e implementação escritos no mesmo passo (detectado pela própria IA ao rodar a suíte).** O plano dizia "testes primeiro", mas a IA gerou os testes e o código antes da primeira execução. Tudo passou de primeira, então nenhum teste tinha sido visto falhando. A correção foi inserir defeitos de propósito: com `HALF_UP` no lugar de `HALF_EVEN`, 2 testes do `MoneyTest` falham; com o prazo fracionário truncado em meses inteiros, os 3 testes de 1, 31 e 45 dias falham. Os dois defeitos foram revertidos.
+2. **Lição do item anterior:** com `HALF_UP`, **os golden cases continuaram passando**, porque nenhum deles cai num empate exato. Golden cases sozinhos não provam a política de arredondamento; quem prova é o teste de empate no `Money`.
+
+### Verificação executada
+- `./mvnw verify`: 44 testes, 0 falhas (38 de domínio, sem contexto Spring, e os 6 do `SchemaIntegrationTest` com Postgres via Testcontainers).
+- Nenhum `double`/`float` em `src/main`; nenhum import de Spring ou Jakarta em `domain`.
