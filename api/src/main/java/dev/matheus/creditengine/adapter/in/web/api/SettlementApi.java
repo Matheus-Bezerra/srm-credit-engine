@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import dev.matheus.creditengine.adapter.in.web.dto.error.ApiProblem;
+import dev.matheus.creditengine.adapter.in.web.dto.settlement.BatchSettleRequest;
+import dev.matheus.creditengine.adapter.in.web.dto.settlement.BatchSettlementResponse;
 import dev.matheus.creditengine.adapter.in.web.dto.settlement.SettleRequest;
 import dev.matheus.creditengine.adapter.in.web.dto.settlement.SettlementResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -74,6 +76,31 @@ public interface SettlementApi {
             @RequestHeader(IDEMPOTENCY_KEY) UUID idempotencyKey,
             @RequestBody SettleRequest request);
 
+    @Operation(summary = "Liquida um lote de recebíveis, item a item",
+            description = """
+                    Cada item passa pela mesma liquidação unitária, na sua própria transação: um item recusado não \
+                    desfaz nem bloqueia os outros. A chave de cada item é derivada da Idempotency-Key do lote e do \
+                    recebível, então reenviar o mesmo lote devolve as liquidações já feitas (status 200 no item) e \
+                    tenta de novo só os itens que falharam. Responde 200 se todos os itens deram certo e 207 se \
+                    algum foi recusado; cada item traz o próprio status.""")
+    @ApiResponse(responseCode = "200", description = "Todos os itens liquidados (agora ou por repetição)",
+            content = @Content(schema = @Schema(implementation = BatchSettlementResponse.class)))
+    @ApiResponse(responseCode = "207", description = "Ao menos um item recusado; veja o status de cada item",
+            content = @Content(schema = @Schema(implementation = BatchSettlementResponse.class)))
+    @ApiResponse(responseCode = "400",
+            description = "Idempotency-Key ausente ou inválida, lote vazio ou com mais de 100 itens, recebível "
+                    + "repetido ou item inválido. Nada é liquidado",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ApiProblem.class),
+                    examples = @ExampleObject(name = "Recebível repetido", value = Examples.INVALID_BATCH)))
+    @PostMapping(path = "/batch", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<BatchSettlementResponse> settleBatch(
+            @Parameter(description = "UUID gerado pelo cliente para este lote; o mesmo em cada reenvio",
+                    example = "8a1f3c2e-5b7d-4e9a-a1c3-2d4f6b8e0a1c")
+            @RequestHeader(IDEMPOTENCY_KEY) UUID idempotencyKey,
+            @RequestBody BatchSettleRequest request);
+
     @Operation(summary = "Consulta uma liquidação")
     @ApiResponse(responseCode = "200", description = "Liquidação",
             content = @Content(schema = @Schema(implementation = SettlementResponse.class)))
@@ -108,6 +135,10 @@ public interface SettlementApi {
                 {"title": "Câmbio indisponível", "status": 503, "detail": "Sem cotação USD/BRL válida: o provedor \
                 de câmbio está indisponível e a última cotação é de 2026-11-30T14:00:00 (validade de 4 h). Informe \
                 uma cotação manual ou tente mais tarde"}""";
+
+        static final String INVALID_BATCH = """
+                {"title": "Lote inválido", "status": 400, "detail": "O recebível \
+                7c9e6679-7425-40de-944b-e07fc1f90ae7 aparece mais de uma vez no lote"}""";
 
         static final String SETTLEMENT_NOT_FOUND = """
                 {"title": "Liquidação não encontrada", "status": 404, "detail": "Liquidação \

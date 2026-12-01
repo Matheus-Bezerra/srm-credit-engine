@@ -9,6 +9,7 @@ import dev.matheus.creditengine.application.service.fx.InvalidFxRateException;
 import dev.matheus.creditengine.application.service.receivable.AssignorNotFoundException;
 import dev.matheus.creditengine.application.service.receivable.ReceivableNotFoundException;
 import dev.matheus.creditengine.application.service.settlement.IdempotencyKeyReusedException;
+import dev.matheus.creditengine.application.service.settlement.InvalidBatchException;
 import dev.matheus.creditengine.application.service.settlement.SettlementNotFoundException;
 import dev.matheus.creditengine.domain.exception.InvalidPricingInputException;
 import dev.matheus.creditengine.domain.exception.NonPositiveTermException;
@@ -47,6 +48,7 @@ public final class ExceptionProblems {
             case IdempotencyKeyReusedException e ->
                     problem(HttpStatus.UNPROCESSABLE_CONTENT, "Chave de idempotência reutilizada", e);
             case SettlementNotFoundException e -> problem(HttpStatus.NOT_FOUND, "Liquidação não encontrada", e);
+            case InvalidBatchException e -> problem(HttpStatus.BAD_REQUEST, "Lote inválido", e);
             default -> {
                 log.error("Erro inesperado ao processar a requisição", ex);
                 yield problem(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno",
