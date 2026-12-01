@@ -26,7 +26,7 @@ Roteiro e progresso do projeto. **Uma etapa por vez, uma branch por etapa** (Git
 
 - [x] **1. `docs/spec`**: SPEC.md, CLAUDE.md, GitHub Flow.
 - [x] **2. `feat/scaffold`**: projeto Java/Spring, Docker Compose (`postgres`, `api`, Prometheus, Grafana), migration V1 (cedentes, receivables, fx_rates, settlements, idempotência), diagrama ER.
-- [ ] **3. `feat/pricing-engine`**: `Money`, `TermConvention`, `PricingStrategy` (Duplicata, Cheque), `PricingEngine`. **Testes primeiro**: C1 a C3 e as bordas do SPEC.
+- [x] **3. `feat/pricing-engine`**: `Money`, `TermConvention`, `PricingStrategy` (Duplicata, Cheque), `PricingEngine`. **Testes primeiro**: C1 a C3 e as bordas do SPEC.
 - [ ] **4. `feat/fx-engine`**: cotações com vigência, `FxRateProvider` (mock + manual), timeout, retry e circuit breaker, validade de 4 h. Simulação (`POST /pricing/simulations`, BRL e USD) com taxa base vigente, ligando o `PricingEngine` como bean.
 - [ ] **5. `feat/settlement`**: `POST /receivables` e `POST /settlements`, idempotência, optimistic lock, trigger de imutabilidade. Testes: idempotência, concorrência real (threads + Postgres), imutabilidade, queda do câmbio.
 - [ ] **6. `feat/statement`**: extrato com filtros (período, cedente, moeda) e paginação server-side.
