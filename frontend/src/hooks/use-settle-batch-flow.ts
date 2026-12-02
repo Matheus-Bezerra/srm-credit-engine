@@ -28,10 +28,12 @@ export function useSettleBatchFlow() {
     const current = batchKeyFor(batchKey.current, currency, () => crypto.randomUUID());
     batchKey.current = current;
     const response = await settleBatch.mutateAsync({
-      body: { items: receivableIds.map((receivableId) => ({ receivableId, paymentCurrency: currency })) },
+      body: {
+        settlements: receivableIds.map((receivableId) => ({ receivableId, paymentCurrency: currency })),
+      },
       idempotencyKey: current.key,
     });
-    return response.items;
+    return response.results;
   }
 
   function fail(error: unknown, currency: Currency) {

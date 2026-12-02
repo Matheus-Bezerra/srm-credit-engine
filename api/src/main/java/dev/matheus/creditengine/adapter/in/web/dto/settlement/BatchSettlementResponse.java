@@ -17,7 +17,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record BatchSettlementResponse(
         @Schema(description = "Itens liquidados agora ou devolvidos por repetição", example = "2") int succeeded,
         @Schema(description = "Itens recusados; os outros não foram afetados", example = "1") int failed,
-        List<Item> items) {
+        List<Item> results) {
 
     public static BatchSettlementResponse from(List<BatchItemResult> results) {
         int failed = (int) results.stream().filter(result -> !result.succeeded()).count();
