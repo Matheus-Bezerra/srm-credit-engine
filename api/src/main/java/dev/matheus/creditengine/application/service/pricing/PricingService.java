@@ -26,7 +26,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Service
 @RequiredArgsConstructor
-public class SimulationService {
+public class PricingService {
 
     private final PricingEngine pricingEngine;
     private final BaseRateRepository baseRateRepository;
@@ -34,7 +34,7 @@ public class SimulationService {
     private final Clock clock;
     private final MeterRegistry meterRegistry;
 
-    public Simulation simulate(SimulationCommand command) {
+    public PricingOutcome price(PricingCommand command) {
         LocalDate settlementDate = SettlementCalendar.today(clock);
         // Vencimento vencido é 422 com ou sem câmbio; checar antes evita um 503 enganoso com o provedor fora.
         pricingEngine.termBetween(settlementDate, command.dueDate());
@@ -57,6 +57,6 @@ public class SimulationService {
                         baseRate,
                         command.paymentCurrency(),
                         fxQuote == null ? null : fxQuote.rate())));
-        return new Simulation(settlementDate, result, fxQuote);
+        return new PricingOutcome(settlementDate, result, fxQuote);
     }
 }

@@ -12,9 +12,9 @@ import dev.matheus.creditengine.application.port.out.persistence.ConcurrentUpdat
 import dev.matheus.creditengine.application.port.out.persistence.ReceivableRepository;
 import dev.matheus.creditengine.application.port.out.persistence.SettlementRepository;
 import dev.matheus.creditengine.application.port.out.persistence.SettlementRepository.IdempotencyRecord;
-import dev.matheus.creditengine.application.service.pricing.Simulation;
-import dev.matheus.creditengine.application.service.pricing.SimulationCommand;
-import dev.matheus.creditengine.application.service.pricing.SimulationService;
+import dev.matheus.creditengine.application.service.pricing.PricingOutcome;
+import dev.matheus.creditengine.application.service.pricing.PricingCommand;
+import dev.matheus.creditengine.application.service.pricing.PricingService;
 import dev.matheus.creditengine.application.service.receivable.ReceivableNotFoundException;
 import dev.matheus.creditengine.application.shared.Instants;
 import dev.matheus.creditengine.domain.receivable.Receivable;
@@ -44,7 +44,7 @@ public class SettlementService {
 
     private final ReceivableRepository receivableRepository;
     private final SettlementRepository settlementRepository;
-    private final SimulationService simulationService;
+    private final PricingService pricingService;
     private final TransactionTemplate transaction;
     private final Clock clock;
     private final MeterRegistry meterRegistry;
@@ -66,7 +66,7 @@ public class SettlementService {
             return replayIfKnown(command).orElseThrow(() -> alreadySettled);
         }
 
-        Simulation pricing = simulationService.simulate(new SimulationCommand(
+        PricingOutcome pricing = pricingService.price(new PricingCommand(
                 receivable.type(), receivable.faceValue(), receivable.dueDate(), command.paymentCurrency()));
         Instant now = Instants.now(clock);
         Settlement settlement = Settlement.of(receivable, pricing.result(), pricing.settlementDate(),

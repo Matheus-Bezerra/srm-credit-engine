@@ -8,5 +8,5 @@ import dev.matheus.creditengine.domain.pricing.PricingResult;
 /**
  * @param fxQuote cotação usada, com vigência e origem; {@code null} em pagamento em BRL
  */
-public record Simulation(LocalDate settlementDate, PricingResult result, FxQuote fxQuote) {
+public record PricingOutcome(LocalDate settlementDate, PricingResult result, FxQuote fxQuote) {
 }
