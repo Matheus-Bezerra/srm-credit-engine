@@ -8,11 +8,13 @@ import { useFetchStatement } from '@/http/hooks/settlements/use-fetch-statement'
 import { errorHandler } from '@/utils/error-handler';
 
 import { EmptyStatement } from './empty-statement';
+import { SettlementSheet } from './settlement-sheet';
 import { StatementFilters } from './statement-filters';
 import { StatementTable } from './statement-table';
 
 export function Statement() {
-  const { filters, params, applyFilters, setPage, clearFilters, hasFilters } = useStatementFilters();
+  const { filters, params, applyFilters, setPage, clearFilters, hasFilters, selectSettlement } =
+    useStatementFilters();
   const applied = {
     from: filters.from,
     to: filters.to,
@@ -24,6 +26,8 @@ export function Statement() {
 
   const assignorNames = new Map(assignors.data?.map((assignor) => [assignor.id, assignor.name]));
   const page = statement.data;
+  
+  const selected = page?.content.find((settlement) => settlement.id === filters.settlement) ?? null;
   const error = statement.isError ? errorHandler(statement.error) : null;
 
   const errorMessage = error && (Object.values(error.fieldErrors).flat().join(' ') || error.description);
@@ -53,6 +57,7 @@ export function Statement() {
                 assignorNames={assignorNames}
                 loading={statement.isPending}
                 stale={statement.isPlaceholderData}
+                onSelect={(settlement) => selectSettlement(settlement.id)}
               />
               {page && (
                 <Pagination
@@ -68,6 +73,11 @@ export function Statement() {
           )}
         </div>
       )}
+      <SettlementSheet
+        settlement={selected}
+        assignorName={selected ? assignorNames.get(selected.assignorId) : undefined}
+        onClose={() => selectSettlement(null)}
+      />
     </div>
   );
 }

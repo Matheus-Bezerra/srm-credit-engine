@@ -18,6 +18,8 @@ const statementSearchParams = {
   assignorId: parseAsString,
   currency: parseAsStringLiteral(['BRL', 'USD'] as const),
   page: parseAsInteger.withDefault(1),
+  /** Liquidação aberta na gaveta: na URL, para recarregar ou compartilhar o link reabrir o detalhe. */
+  settlement: parseAsString,
 };
 
 export function useStatementFilters() {
@@ -35,9 +37,12 @@ export function useStatementFilters() {
   return {
     filters,
     params,
-    applyFilters: (applied: StatementFilterValues) => setFilters({ ...applied, page: null }),
-    setPage: (page: number) => setFilters({ page }),
-    clearFilters: () => setFilters({ from: null, to: null, assignorId: null, currency: null, page: null }),
+    applyFilters: (applied: StatementFilterValues) =>
+      setFilters({ ...applied, page: null, settlement: null }),
+    setPage: (page: number) => setFilters({ page, settlement: null }),
+    selectSettlement: (id: string | null) => setFilters({ settlement: id }),
+    clearFilters: () =>
+      setFilters({ from: null, to: null, assignorId: null, currency: null, page: null, settlement: null }),
     hasFilters: Boolean(filters.from || filters.to || filters.assignorId || filters.currency),
   };
 }
