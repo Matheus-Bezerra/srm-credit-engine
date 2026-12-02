@@ -9,6 +9,12 @@ export type ApiErrorInfo = {
   fieldErrors: Record<string, string[]>;
 };
 
+/**
+ * Falha transitória (rede, 5xx como o 503 sem câmbio): a mesma liquidação pode ser tentada de novo com a mesma
+ * Idempotency-Key. Um 4xx é recusa definitiva (já liquidado, vencido): repetir daria o mesmo erro.
+ */
+export const isRetryable = (status: number | null) => status === null || status >= 500;
+
 function isProblemDetail(data: unknown): data is ProblemDetail {
   return typeof data === 'object' && data !== null && 'title' in data && 'status' in data;
 }

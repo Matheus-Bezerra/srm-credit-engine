@@ -4,7 +4,7 @@ import { useRegisterReceivable } from '@/http/hooks/receivables/use-register-rec
 import { useSettleReceivable } from '@/http/hooks/settlements/use-settle-receivable';
 import type { SettleReceivableResult } from '@/http/types/settlements/settle-receivable';
 import type { ReceivableFormOutput } from '@/schemas/receivable-form-schema';
-import { type ApiErrorInfo, errorHandler } from '@/utils/error-handler';
+import { type ApiErrorInfo, errorHandler, isRetryable } from '@/utils/error-handler';
 
 /*
  * Registrar e liquidar são duas chamadas: POST /receivables e POST /settlements. Se a segunda falha por motivo
@@ -47,8 +47,6 @@ export const isSameReceivable = (a: ReceivableData, b: ReceivableData) =>
 /** Mesma liquidação: o mesmo recebível pago na mesma moeda. */
 export const isSameSettlement = (a: ReceivableFormOutput, b: ReceivableFormOutput) =>
   isSameReceivable(a, b) && a.paymentCurrency === b.paymentCurrency;
-
-export const isRetryable = (status: number | null) => status === null || status >= 500;
 
 export function useSettleFlow() {
   const register = useRegisterReceivable();

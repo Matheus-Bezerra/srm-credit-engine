@@ -1,10 +1,9 @@
 import { useRef, useState } from 'react';
 
-import { isRetryable } from '@/hooks/use-settle-flow';
 import { useSettleReceivable } from '@/http/hooks/settlements/use-settle-receivable';
 import type { Currency } from '@/http/types/common';
 import type { SettleReceivableResult } from '@/http/types/settlements/settle-receivable';
-import { type ApiErrorInfo, errorHandler } from '@/utils/error-handler';
+import { type ApiErrorInfo, errorHandler, isRetryable } from '@/utils/error-handler';
 
 /*
  * Liquida um recebível que já está cadastrado (pendente). Mesma regra do painel: o retry de uma falha transitória
