@@ -80,6 +80,7 @@ Regras:
 | Extrato (filtros e paginação server-side)    | `GET /settlements?from&to&assignorId&currency&page&size` |
 | Pendentes: lista paginada                    | `GET /receivables?status=PENDING&page&size`              |
 | Pendentes: simular e liquidar na gaveta      | `POST /pricing/simulations` e `POST /settlements`        |
+| Pendentes: liquidar os selecionados em lote  | `POST /settlements/batch` com header `Idempotency-Key`   |
 | Câmbio: cotação vigente                      | `GET /fx-rates/current`                                  |
 | Câmbio: cotação manual                       | `POST /fx-rates`                                         |
 
@@ -90,6 +91,7 @@ A chave (`crypto.randomUUID()`) é gerada no primeiro clique em liquidar e guard
 - Um retry depois de 503 ou erro de rede **reusa os dois**: não registra o recebível de novo e não troca a chave.
 - Qualquer mudança no formulário descarta o fluxo e começa outro.
 - Resposta `200` com `Idempotent-Replayed: true` quer dizer que a liquidação já tinha acontecido. A tela mostra o resultado original.
+- **Lote:** a chave é do lote e fica presa à moeda. A API deriva a chave de cada item (`<lote>/<recebível>`), então reenviar o lote, ou só os itens com falha transitória, devolve como `200` o que já foi feito. A resposta é `207` quando algum item é recusado, e a gaveta mostra o resultado de cada um.
 
 ## Formulários
 
