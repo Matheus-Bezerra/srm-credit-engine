@@ -5,13 +5,14 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CURRENCY_LABELS } from '@/constants/receivables';
 import type { StatementFilterValues } from '@/hooks/use-statement-filters';
 import type { Assignor } from '@/http/types/assignors/fetch-assignors';
 import type { Currency } from '@/http/types/common';
+import { hasFullYear } from '@/utils/date-input';
 
 const ALL = 'all';
 
@@ -32,6 +33,12 @@ const hasAnyFilter = (filters: StatementFilterValues) =>
 
 export function StatementFilters({ applied, assignors, onApply, onClear }: StatementFiltersProps) {
   const [draft, setDraft] = useState(applied);
+  // Data pela metade (ano ainda sendo digitado) não vale: nem compara, nem filtra.
+  const fromPending = Boolean(draft.from && !hasFullYear(draft.from));
+  const toPending = Boolean(draft.to && !hasFullYear(draft.to));
+  const rangeInverted = Boolean(
+    draft.from && draft.to && !fromPending && !toPending && draft.from > draft.to,
+  );
   const change = (patch: Partial<StatementFilterValues>) => setDraft((current) => ({ ...current, ...patch }));
 
   return (
@@ -53,12 +60,14 @@ export function StatementFilters({ applied, assignors, onApply, onClear }: State
         />
       </Field>
 
-      <Field className="md:w-44">
+      <Field className="md:w-44" data-invalid={rangeInverted}>
         <FieldLabel htmlFor="to">Até</FieldLabel>
         <Input
           id="to"
           type="date"
           className="tabular-nums"
+          aria-invalid={rangeInverted}
+          aria-describedby={rangeInverted ? 'to-error' : undefined}
           value={draft.to ?? ''}
           onChange={(event) => change({ to: event.target.value || null })}
         />
@@ -105,7 +114,11 @@ export function StatementFilters({ applied, assignors, onApply, onClear }: State
       </Field>
 
       <div className="col-span-2 flex gap-2 md:ml-auto">
-        <Button type="submit" className="flex-1 md:flex-none" disabled={isSameFilters(draft, applied)}>
+        <Button
+          type="submit"
+          className="flex-1 md:flex-none"
+          disabled={fromPending || toPending || rangeInverted || isSameFilters(draft, applied)}
+        >
           <HugeiconsIcon icon={FilterHorizontalIcon} strokeWidth={1.75} data-icon="inline-start" />
           Filtrar
         </Button>
@@ -124,6 +137,12 @@ export function StatementFilters({ applied, assignors, onApply, onClear }: State
           </Button>
         )}
       </div>
+
+      {rangeInverted && (
+        <FieldError id="to-error" className="col-span-2 md:basis-full">
+          A data final não pode ser anterior à inicial.
+        </FieldError>
+      )}
     </form>
   );
 }
