@@ -31,3 +31,29 @@ jobs:
           cache-dependency-path: api/pom.xml
       # verify compila, roda testes unitários e de integração (Testcontainers usa o Docker do runner).
       - run: ./mvnw -B verify
+
+  frontend:
+    name: Frontend (lint, tipos, formatação, testes e build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # Validada com zod em src/config/env.ts; no CI basta ser uma URL válida.
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # Mesma versão da imagem (frontend/Dockerfile).
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
