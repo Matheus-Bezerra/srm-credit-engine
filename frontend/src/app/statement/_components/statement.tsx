@@ -26,7 +26,7 @@ export function Statement() {
 
   const assignorNames = new Map(assignors.data?.map((assignor) => [assignor.id, assignor.name]));
   const page = statement.data;
-  
+
   const selected = page?.content.find((settlement) => settlement.id === filters.settlement) ?? null;
   const error = statement.isError ? errorHandler(statement.error) : null;
 
