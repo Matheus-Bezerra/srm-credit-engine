@@ -2,6 +2,8 @@
 
 Precificação e liquidação de recebíveis (duplicatas e cheques pré-datados) com pagamento em BRL ou USD. O operador simula o valor líquido em tempo real, liquida com segurança contra retry e duplo clique, e consulta um extrato imutável e auditável.
 
+![Demo: simulação e liquidação em USD (golden case C3), pendentes com liquidação individual e em lote, extrato filtrado, cotação manual e versão mobile](docs/assets/demo.gif)
+
 **Stack:** Java 25 + Spring Boot 4.2 (hexagonal), PostgreSQL 18 + Flyway, Resilience4j, Micrometer/Prometheus/Grafana, Next.js 16 + React 19 + TypeScript, Docker Compose, GitHub Actions.
 
 ## Como rodar
@@ -63,6 +65,12 @@ O que os testes provam:
 | `GET /assignors` | Cedentes |
 
 Erros saem como ProblemDetail (RFC 9457) com status semântico: 400, 404, 409, 422 ou 503. Valores monetários trafegam como string decimal (`"92859.94"`), e o frontend nunca calcula, só exibe.
+
+<details>
+<summary>Swagger UI</summary>
+
+![Swagger UI com as rotas agrupadas por cedentes, liquidações, câmbio, recebíveis e precificação](docs/assets/swagger.png)
+</details>
 
 ## Decisões principais
 
