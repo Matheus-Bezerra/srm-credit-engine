@@ -32,7 +32,7 @@ Roteiro e progresso do projeto. **Uma etapa por vez, uma branch por etapa** (Git
 - [x] **6. `feat/statement`**: extrato com filtros (período, cedente, moeda) e paginação server-side.
 - [x] **7. `feat/observability`**: logs JSON com `correlationId`, métricas de negócio, dashboard do Grafana provisionado.
 - [x] **8. `feat/frontend`**: painel do operador com simulação em tempo real e grid paginado.
-- [ ] **9. `ci/pipeline`**: GitHub Actions (build, testes, lint de backend e frontend).
+- [x] **9. `ci/pipeline`**: GitHub Actions (build e testes do backend; lint, tipos, formatação, testes e build do frontend; build das imagens do Compose).
 - [ ] **10. `docs/final`**: README, `DECISIONS.md`, diagrama C4 (níveis 1 e 2), justificativa do branching.
   - Opcional, só depois de todo o núcleo sênior pronto: ADR curto (1 página) "sem broker agora, e quando evoluir para eventos" (outbox, consumidores particionados por recebível, idempotência por `messageId`, consistência eventual e um gatilho objetivo de volume). Só incluir o que se consegue defender na defesa.
 
