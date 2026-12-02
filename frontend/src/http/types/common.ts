@@ -28,3 +28,7 @@ export type ProblemDetail = {
   instance?: string;
   errors?: { field: string; messages: string[] }[];
 };
+
+export type Currency = 'BRL' | 'USD';
+
+export type ReceivableType = 'DUPLICATA_MERCANTIL' | 'CHEQUE_PRE_DATADO';
