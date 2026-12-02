@@ -1,0 +1,9 @@
+# Provider: o Grafana carrega todo JSON da pasta abaixo ao subir, sem importar à mão.
+apiVersion: 1
+providers:
+  - name: credit-engine
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards

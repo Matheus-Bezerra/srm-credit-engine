@@ -1,5 +1,5 @@
 # Datasource provisionado: o Grafana já sobe apontando para o Prometheus do Compose.
-# O dashboard de negócio entra na etapa 7.
+# O dashboard de negócio vem de provisioning/dashboards.
 apiVersion: 1
 datasources:
   - name: Prometheus
