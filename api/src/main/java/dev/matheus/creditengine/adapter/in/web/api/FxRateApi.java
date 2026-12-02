@@ -79,15 +79,15 @@ public interface FxRateApi {
 
         static final String DUPLICATE = """
                 {"title": "Cotação já registrada", "status": 409, "detail": "Já existe cotação USD/BRL com vigência \
-                a partir de 2026-11-30T22:23:07"}""";
+                a partir de 30/11/2026 22:23:07"}""";
 
         static final String FUTURE = """
                 {"title": "Cotação recusada", "status": 422, "detail": "A vigência da cotação não pode estar no \
-                futuro: 2026-12-01T10:00:00"}""";
+                futuro: 01/12/2026 10:00:00"}""";
 
         static final String UNAVAILABLE = """
                 {"title": "Câmbio indisponível", "status": 503, "detail": "Sem cotação USD/BRL válida: o provedor \
-                de câmbio está indisponível e a última cotação é de 2026-11-30T14:00:00 (validade de 4 h). Informe \
+                de câmbio está indisponível e a última cotação é de 30/11/2026 14:00:00 (validade de 4 h). Informe \
                 uma cotação manual ou tente mais tarde"}""";
 
         private Examples() {

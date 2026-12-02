@@ -64,7 +64,7 @@ class PricingSimulationApiTest extends ApiIntegrationTest {
                 .expectBody()
                 .jsonPath("$.title").isEqualTo("Câmbio indisponível")
                 .jsonPath("$.detail").value(String.class,
-                        detail -> assertThat(detail).contains("2026-01-15T07:00:00"));
+                        detail -> assertThat(detail).contains("15/01/2026 07:00:00"));
     }
 
     @Test

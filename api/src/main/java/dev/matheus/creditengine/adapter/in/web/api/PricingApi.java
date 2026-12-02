@@ -57,12 +57,12 @@ public interface PricingApi {
                 formato inválido", "errors": [{"field": "faceValue", "messages": ["deve ser maior que zero"]}]}""";
 
         static final String TERM = """
-                {"title": "Prazo inválido", "status": 422, "detail": "O vencimento (2026-11-30) deve ser posterior \
-                à data da liquidação (2026-11-30)"}""";
+                {"title": "Prazo inválido", "status": 422, "detail": "O vencimento (30/11/2026) deve ser posterior \
+                à data da liquidação (30/11/2026)"}""";
 
         static final String FX_UNAVAILABLE = """
                 {"title": "Câmbio indisponível", "status": 503, "detail": "Sem cotação USD/BRL válida: o provedor \
-                de câmbio está indisponível e a última cotação é de 2026-11-30T14:00:00 (validade de 4 h). Informe \
+                de câmbio está indisponível e a última cotação é de 30/11/2026 14:00:00 (validade de 4 h). Informe \
                 uma cotação manual ou tente mais tarde"}""";
 
         private Examples() {

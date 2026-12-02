@@ -9,6 +9,6 @@ import dev.matheus.creditengine.domain.pricing.SettlementCalendar;
 public class DuplicateFxRateException extends RuntimeException {
 
     public DuplicateFxRateException(Currency base, Currency quote, Instant validFrom) {
-        super("Já existe cotação " + base + "/" + quote + " com vigência a partir de " + SettlementCalendar.format(validFrom));
+        super("Já existe cotação " + base + "/" + quote + " com vigência a partir de " + SettlementCalendar.text(validFrom));
     }
 }
