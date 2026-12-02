@@ -1,0 +1,124 @@
+'use client';
+
+import { useState } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CURRENCY_LABELS } from '@/constants/receivables';
+import type { StatementFilterValues } from '@/hooks/use-statement-filters';
+import type { Assignor } from '@/http/types/assignors/fetch-assignors';
+import type { Currency } from '@/http/types/common';
+
+const ALL = 'all';
+
+const EMPTY_FILTERS: StatementFilterValues = { from: null, to: null, assignorId: null, currency: null };
+
+type StatementFiltersProps = {
+  applied: StatementFilterValues;
+  assignors: Assignor[] | undefined;
+  onApply: (filters: StatementFilterValues) => void;
+  onClear: () => void;
+};
+
+const isSameFilters = (a: StatementFilterValues, b: StatementFilterValues) =>
+  a.from === b.from && a.to === b.to && a.assignorId === b.assignorId && a.currency === b.currency;
+
+const hasAnyFilter = (filters: StatementFilterValues) =>
+  Boolean(filters.from || filters.to || filters.assignorId || filters.currency);
+
+export function StatementFilters({ applied, assignors, onApply, onClear }: StatementFiltersProps) {
+  const [draft, setDraft] = useState(applied);
+  const change = (patch: Partial<StatementFilterValues>) => setDraft((current) => ({ ...current, ...patch }));
+
+  return (
+    <form
+      className="flex flex-wrap items-end gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onApply(draft);
+      }}
+    >
+      <Field className="w-40">
+        <FieldLabel htmlFor="from">De</FieldLabel>
+        <Input
+          id="from"
+          type="date"
+          className="tabular-nums"
+          value={draft.from ?? ''}
+          onChange={(event) => change({ from: event.target.value || null })}
+        />
+      </Field>
+
+      <Field className="w-40">
+        <FieldLabel htmlFor="to">Até</FieldLabel>
+        <Input
+          id="to"
+          type="date"
+          className="tabular-nums"
+          value={draft.to ?? ''}
+          onChange={(event) => change({ to: event.target.value || null })}
+        />
+      </Field>
+
+      <Field className="w-64">
+        <FieldLabel htmlFor="assignorFilter">Cedente</FieldLabel>
+        <Select
+          value={draft.assignorId ?? ALL}
+          onValueChange={(value) => change({ assignorId: value === ALL ? null : value })}
+        >
+          <SelectTrigger id="assignorFilter" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>Todos os cedentes</SelectItem>
+            {assignors?.map((assignor) => (
+              <SelectItem key={assignor.id} value={assignor.id}>
+                {assignor.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+
+      <Field className="w-40">
+        <FieldLabel htmlFor="currencyFilter">Moeda</FieldLabel>
+        <Select
+          value={draft.currency ?? ALL}
+          onValueChange={(value) => change({ currency: value === ALL ? null : (value as Currency) })}
+        >
+          <SelectTrigger id="currencyFilter" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>Todas</SelectItem>
+            {Object.entries(CURRENCY_LABELS).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+
+      <Button type="submit" size="lg" disabled={isSameFilters(draft, applied)}>
+        Filtrar
+      </Button>
+
+      {(hasAnyFilter(applied) || hasAnyFilter(draft)) && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="lg"
+          onClick={() => {
+            setDraft(EMPTY_FILTERS);
+            onClear();
+          }}
+        >
+          Limpar filtros
+        </Button>
+      )}
+    </form>
+  );
+}

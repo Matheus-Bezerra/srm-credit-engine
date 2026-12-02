@@ -1,3 +1,12 @@
+import { Suspense } from 'react';
+
+import { Statement } from './_components/statement';
+
 export default function StatementPage() {
-  return <p className="text-sm text-muted-foreground">O extrato entra num passo seguinte.</p>;
+  // Os filtros vêm da query string (nuqs → useSearchParams); o Next exige Suspense em volta para pré-renderizar.
+  return (
+    <Suspense>
+      <Statement />
+    </Suspense>
+  );
 }
