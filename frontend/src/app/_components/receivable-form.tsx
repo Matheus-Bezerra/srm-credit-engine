@@ -9,6 +9,7 @@ import { CURRENCY_LABELS, RECEIVABLE_TYPE_LABELS } from '@/constants/receivables
 import type { Assignor } from '@/http/types/assignors/fetch-assignors';
 import type { ReceivableFormInput, ReceivableFormOutput } from '@/schemas/receivable-form-schema';
 import { formatCnpj } from '@/utils/format';
+import { maskBrlInput } from '@/utils/money-input';
 
 type ReceivableFormProps = {
   form: UseFormReturn<ReceivableFormInput, unknown, ReceivableFormOutput>;
@@ -16,7 +17,6 @@ type ReceivableFormProps = {
   assignorsLoading: boolean;
 };
 
-/** Só apresentação: os campos do recebível. Estado e validação vêm do `form` criado pelo painel. */
 export function ReceivableForm({ form, assignors, assignorsLoading }: ReceivableFormProps) {
   const { control, register, formState } = form;
   const { errors } = formState;
@@ -70,19 +70,29 @@ export function ReceivableForm({ form, assignors, assignorsLoading }: Receivable
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field data-invalid={!!errors.faceValue}>
-          <FieldLabel htmlFor="faceValue">Valor de face (BRL)</FieldLabel>
-          <Input
-            id="faceValue"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="100000,00"
-            className="text-right tabular-nums"
-            aria-invalid={!!errors.faceValue}
-            {...register('faceValue')}
-          />
-          <FieldError errors={[errors.faceValue]} />
-        </Field>
+        <Controller
+          control={control}
+          name="faceValue"
+          render={({ field }) => (
+            <Field data-invalid={!!errors.faceValue}>
+              <FieldLabel htmlFor="faceValue">Valor de face</FieldLabel>
+              <Input
+                id="faceValue"
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="R$ 0,00"
+                className="tabular-nums"
+                aria-invalid={!!errors.faceValue}
+                name={field.name}
+                ref={field.ref}
+                value={field.value}
+                onBlur={field.onBlur}
+                onChange={(event) => field.onChange(maskBrlInput(event.target.value))}
+              />
+              <FieldError errors={[errors.faceValue]} />
+            </Field>
+          )}
+        />
 
         <Field data-invalid={!!errors.dueDate}>
           <FieldLabel htmlFor="dueDate">Vencimento</FieldLabel>

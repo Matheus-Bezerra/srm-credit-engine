@@ -17,7 +17,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <NuqsAdapter>
         <TooltipProvider>
           {children}
-          <Toaster position="top-right" />
+
+          <Toaster position="top-right" theme="light" richColors />
         </TooltipProvider>
       </NuqsAdapter>
     </QueryClientProvider>

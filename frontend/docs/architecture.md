@@ -44,7 +44,7 @@ src/
 │   ├── client.ts              # Instância axios (baseURL, headers)
 │   ├── types/<domínio>/       # Contratos da API, escritos à mão espelhando os DTOs
 │   └── hooks/<domínio>/       # Função de request + query key + hook do TanStack Query
-├── schemas/       
+├── schemas/
 ├── lib/                       # Configuração de libs: utils (cn), react-query, zod
 └── utils/                     # Funções puras: format (moeda, taxa, data), error-handler
 ```

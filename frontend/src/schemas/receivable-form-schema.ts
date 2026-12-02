@@ -1,16 +1,12 @@
 import type { SimulatePricingBody } from '@/http/types/pricing/simulate-pricing';
 import { z } from '@/lib/zod';
+import { brlInputToDecimal } from '@/utils/money-input';
 
-/*
- * O valor é digitado e enviado como texto, nunca vira número. Aceita vírgula ou ponto como separador decimal
- * ("1500,50" ou "1500.50") e normaliza para ponto, que é o que a API espera. Sem separador de milhar: "1.500" seria
- * ambíguo (mil e quinhentos ou um e meio?).
- */
+// O campo guarda o texto mascarado ("R$ 1.234,56"); o schema entrega à API o decimal ("1234.56"), sem passar por float.
 const faceValue = z
   .string()
-  .trim()
-  .regex(/^\d{1,17}([.,]\d{1,2})?$/, 'Use só números, com até 2 casas decimais (ex.: 1500,50)')
-  .transform((value) => value.replace(',', '.'))
+  .refine((value) => /\d/.test(value), 'Informe o valor')
+  .transform(brlInputToDecimal)
   // Sem conta: basta haver um dígito diferente de zero para o valor ser positivo.
   .refine((value) => /[1-9]/.test(value), 'O valor precisa ser maior que zero');
 
