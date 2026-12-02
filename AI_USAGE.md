@@ -6,6 +6,7 @@ Registro da colaboração com IA (Claude Code), escrito durante o trabalho e nã
 
 - **Spec antes de código.** O `SPEC.md` e o `CLAUDE.md` são o contrato. A IA lê os dois antes de qualquer tarefa, e uma divergência entre código e spec é resolvida a favor da spec.
 - **Plano aprovado antes de codar.** Em cada etapa a IA propõe um plano (esquema, arquivos, testes, verificação), eu questiono e só então ela implementa.
+- **Revisão commit a commit.** A IA implementa um passo do plano por vez e para: mostra o que mudou, o resultado dos testes e a mensagem de commit sugerida, e só commita quando eu digo "pode commitar". Cada revisão fica pequena e o histórico legível; o `git log` da etapa 8 mostra commits de uma ideia cada.
 - **Versões nunca de memória.** Dependências e imagens são conferidas na documentação atual (context7), no `start.spring.io` e no Maven Central/Docker Hub.
 - **Verificação executável.** "Pronto" significa build, testes e Compose rodando, com a saída mostrada.
 
