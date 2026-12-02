@@ -1,4 +1,4 @@
-import { Calculator01Icon, Invoice01Icon } from '@hugeicons/core-free-icons';
+import { Calculator01Icon, FileClockIcon, Invoice01Icon } from '@hugeicons/core-free-icons';
 
 export const NAV_ITEMS = [
   {
@@ -6,6 +6,12 @@ export const NAV_ITEMS = [
     description: 'Simulação e liquidação de recebíveis',
     href: '/',
     icon: Calculator01Icon,
+  },
+  {
+    title: 'Pendentes',
+    description: 'Recebíveis cadastrados e ainda não liquidados',
+    href: '/receivables',
+    icon: FileClockIcon,
   },
   {
     title: 'Extrato',

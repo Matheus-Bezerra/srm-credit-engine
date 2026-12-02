@@ -29,7 +29,11 @@ export function useSettleReceivable() {
   return useMutation({
     mutationKey: settleReceivableMutationKey(),
     mutationFn: settleReceivable,
-    // O extrato muda com a liquidação nova: as páginas em cache ficam velhas. Casa por prefixo com a query do extrato.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [{ url: '/settlements' }] }),
+    // A liquidação entra no extrato e tira o recebível dos pendentes: as duas listas em cache ficam velhas (por prefixo).
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: [{ url: '/settlements' }] }),
+        queryClient.invalidateQueries({ queryKey: [{ url: '/receivables' }] }),
+      ]),
   });
 }

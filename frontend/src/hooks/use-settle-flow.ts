@@ -48,7 +48,7 @@ export const isSameReceivable = (a: ReceivableData, b: ReceivableData) =>
 export const isSameSettlement = (a: ReceivableFormOutput, b: ReceivableFormOutput) =>
   isSameReceivable(a, b) && a.paymentCurrency === b.paymentCurrency;
 
-const isRetryable = (status: number | null) => status === null || status >= 500;
+export const isRetryable = (status: number | null) => status === null || status >= 500;
 
 export function useSettleFlow() {
   const register = useRegisterReceivable();
