@@ -51,6 +51,10 @@ export function CurrentFxRate({ rate, error, loading }: CurrentFxRateProps) {
           <dd className="tabular-nums">{formatDateTime(rate.validFrom)}</dd>
         </div>
       </dl>
+      <p className="mt-4 text-sm text-pretty text-muted-foreground">
+        Cotação com mais de 4 h é recusada: sem uma cotação vigente, a simulação e a liquidação em USD param.
+        Se o provedor estiver fora, registre uma cotação manual.
+      </p>
     </div>
   );
 }

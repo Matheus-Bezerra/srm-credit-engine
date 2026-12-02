@@ -26,7 +26,7 @@ export function SimulationResult({ result, error, idle, loading, outdated }: Sim
           <HugeiconsIcon icon={Calculator01Icon} strokeWidth={1.75} className="size-5" />
         </span>
         <p className="max-w-64 text-sm text-pretty text-muted-foreground">
-          Preencha valor, vencimento, tipo e moeda para ver a simulação.
+          Informe o valor de face e o vencimento para ver quanto será pago.
         </p>
       </div>
     );

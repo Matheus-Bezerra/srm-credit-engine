@@ -32,7 +32,7 @@ export function ManualFxRateForm({ form, pending }: ManualFxRateFormProps) {
               id="rate"
               inputMode="decimal"
               autoComplete="off"
-              placeholder="5,4321"
+              placeholder="0,0000"
               className="tabular-nums"
               aria-invalid={!!errors.rate}
               name={field.name}
