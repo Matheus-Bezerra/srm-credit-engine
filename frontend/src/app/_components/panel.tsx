@@ -44,6 +44,9 @@ export function Panel() {
       : null;
 
   async function handleSettle(values: ReceivableFormOutput) {
+    // Defesa para o Enter no formulário: o botão já fica desabilitado sem simulação atual.
+    if (!simulation.ready) return;
+
     const result = await settleFlow.submit(values);
 
     if (result.status === 'success') {
@@ -99,6 +102,7 @@ export function Panel() {
           <SettleAction
             outcome={visibleOutcome}
             pending={settleFlow.pending}
+            ready={simulation.ready}
             onNewOperation={() => form.reset(receivableFormDefaults)}
           />
         </div>

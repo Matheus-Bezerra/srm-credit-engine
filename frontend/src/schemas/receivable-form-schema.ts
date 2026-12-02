@@ -1,5 +1,6 @@
 import type { SimulatePricingBody } from '@/http/types/pricing/simulate-pricing';
 import { z } from '@/lib/zod';
+import { hasFullYear } from '@/utils/date-input';
 import { brlInputToDecimal } from '@/utils/money-input';
 
 // O campo guarda o texto mascarado ("R$ 1.234,56"); o schema entrega à API o decimal ("1234.56"), sem passar por float.
@@ -13,7 +14,8 @@ export const receivableFormSchema = z.object({
   assignorId: z.string().min(1, 'Escolha o cedente'),
   receivableType: z.enum(['DUPLICATA_MERCANTIL', 'CHEQUE_PRE_DATADO']),
   faceValue,
-  dueDate: z.iso.date('Informe o vencimento'),
+  // Sem o ano completo (o campo emite "0002-03-02" ao digitar o primeiro dígito), o vencimento ainda não está pronto.
+  dueDate: z.iso.date('Informe o vencimento').refine(hasFullYear, 'Informe o ano com quatro dígitos'),
   paymentCurrency: z.enum(['BRL', 'USD']),
 });
 

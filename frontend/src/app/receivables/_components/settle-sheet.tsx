@@ -64,10 +64,13 @@ function SettleSheetBody({ receivable, assignorName }: { receivable: Receivable;
 
   const outcome = settleFlow.outcome?.request.paymentCurrency === paymentCurrency ? settleFlow.outcome : null;
   const settled = outcome?.status === 'success';
+  // Só paga o que viu: com a simulação carregando, falha ou ausente, o valor na tela não é o desta moeda.
+  const ready = !simulation.isFetching && !simulation.isError && simulation.data !== undefined;
   const canRetry = outcome?.status === 'error' && outcome.retryable;
   const { label, icon } = buttonContent({ pending: settleFlow.pending, settled, canRetry });
 
   async function handleSettle() {
+    if (!ready) return;
     const result = await settleFlow.submit({ receivableId: receivable.id, paymentCurrency });
     if (result.status === 'success') {
       const { settlement, replayed } = result.result;
@@ -142,7 +145,7 @@ function SettleSheetBody({ receivable, assignorName }: { receivable: Receivable;
         <Button
           size="lg"
           className="w-full"
-          disabled={settleFlow.pending || settled || simulation.isError}
+          disabled={settleFlow.pending || settled || !ready}
           onClick={handleSettle}
         >
           {label}

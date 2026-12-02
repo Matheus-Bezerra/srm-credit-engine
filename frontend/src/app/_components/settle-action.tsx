@@ -17,18 +17,20 @@ import { formatDateTime, formatMoney } from '@/utils/format';
 type SettleActionProps = {
   outcome: SettleOutcome | null;
   pending: boolean;
+  /** Há uma simulação atual para o que está digitado: sem ela, o operador não viu o valor que vai pagar. */
+  ready: boolean;
   onNewOperation: () => void;
 };
 
 /** Só apresentação: o botão de liquidar e o retorno da última tentativa. */
-export function SettleAction({ outcome, pending, onNewOperation }: SettleActionProps) {
+export function SettleAction({ outcome, pending, ready, onNewOperation }: SettleActionProps) {
   const settled = outcome?.status === 'success';
   const canRetry = outcome?.status === 'error' && outcome.retryable;
   const { label, icon } = buttonContent({ pending, settled, canRetry });
 
   return (
     <div className="space-y-4">
-      <Button type="submit" size="lg" className="w-full" disabled={pending || settled}>
+      <Button type="submit" size="lg" className="w-full" disabled={pending || settled || !ready}>
         {label}
         <HugeiconsIcon
           icon={icon}

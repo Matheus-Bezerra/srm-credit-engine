@@ -26,5 +26,12 @@ export function useLiveSimulation(values: ReceivableFormInput) {
     idle: body === null,
     /** O que está na tela não corresponde ao que está digitado (debounce correndo ou chamada em andamento). */
     outdated: key !== debouncedKey || query.isFetching,
+    /** Só com uma simulação atual, do que está digitado e sem erro, o operador pode pagar o que viu. */
+    ready:
+      body !== null &&
+      key === debouncedKey &&
+      !query.isFetching &&
+      !query.isError &&
+      query.data !== undefined,
   };
 }
