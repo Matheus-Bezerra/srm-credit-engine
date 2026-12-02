@@ -3,11 +3,9 @@ import { isAxiosError } from 'axios';
 import type { ProblemDetail } from '@/http/types/common';
 
 export type ApiErrorInfo = {
-  /** Status HTTP; `null` quando não houve resposta (API fora do ar, timeout, CORS). */
   status: number | null;
   title: string;
   description: string;
-  /** Erros por campo da validação (400), para mostrar ao lado de cada input. */
   fieldErrors: Record<string, string[]>;
 };
 

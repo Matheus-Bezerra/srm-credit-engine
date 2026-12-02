@@ -7,15 +7,12 @@ const faceValue = z
   .string()
   .refine((value) => /\d/.test(value), 'Informe o valor')
   .transform(brlInputToDecimal)
-  // Sem conta: basta haver um dígito diferente de zero para o valor ser positivo.
   .refine((value) => /[1-9]/.test(value), 'O valor precisa ser maior que zero');
 
 export const receivableFormSchema = z.object({
   assignorId: z.string().min(1, 'Escolha o cedente'),
   receivableType: z.enum(['DUPLICATA_MERCANTIL', 'CHEQUE_PRE_DATADO']),
   faceValue,
-  // O input date já entrega yyyy-MM-dd. "Vencimento no futuro" é regra do backend (hoje em Brasília): a mensagem
-  // dele aparece na tela, em vez de o navegador calcular "hoje" no fuso da máquina.
   dueDate: z.iso.date('Informe o vencimento'),
   paymentCurrency: z.enum(['BRL', 'USD']),
 });
