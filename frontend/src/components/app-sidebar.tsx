@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyExchange01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -21,11 +22,14 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-12 justify-center border-b px-3">
-        <span className="truncate text-sm font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
-          SRM Credit Engine
+      <SidebarHeader className="h-14 flex-row items-center gap-2.5 border-b px-3 group-data-[collapsible=icon]:px-2">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <HugeiconsIcon icon={MoneyExchange01Icon} strokeWidth={1.75} className="size-[18px]" />
         </span>
-        <span className="hidden text-sm font-semibold group-data-[collapsible=icon]:block">SRM</span>
+        <div className="grid leading-tight group-data-[collapsible=icon]:hidden">
+          <span className="truncate text-sm font-semibold tracking-tight">SRM Credit Engine</span>
+          <span className="truncate text-xs text-muted-foreground">Mesa de recebíveis</span>
+        </div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -33,7 +37,12 @@ export function AppSidebar() {
             <SidebarMenu>
               {NAV_ITEMS.map((item) => (
                 <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton asChild isActive={pathname === item.href} tooltip={item.title}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname === item.href}
+                    tooltip={item.title}
+                    className="h-9"
+                  >
                     <Link href={item.href}>
                       <HugeiconsIcon icon={item.icon} strokeWidth={1.75} />
                       <span>{item.title}</span>
