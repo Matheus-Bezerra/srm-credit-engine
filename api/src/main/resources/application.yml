@@ -36,6 +36,11 @@ management:
       probes:
         enabled: true
 
+web:
+  cors:
+    # Única origem que o navegador pode usar para chamar a API: o painel do operador.
+    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:3000}
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html

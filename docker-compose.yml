@@ -24,6 +24,7 @@ services:
       # Injeção de falhas no provedor de câmbio simulado (0 = saudável). Ex.: FX_MOCK_FAILURE_RATE=1 docker compose up
       FX_MOCK_FAILURE_RATE: ${FX_MOCK_FAILURE_RATE:-0}
       FX_MOCK_LATENCY: ${FX_MOCK_LATENCY:-0ms}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -35,6 +36,18 @@ services:
       timeout: 5s
       retries: 12
       start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Embutida no bundle: é a URL que o navegador (no host) usa para chegar na API.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
 
   prometheus:
     image: prom/prometheus:v3.16.0
@@ -55,7 +68,7 @@ services:
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infra/grafana/dashboards:/etc/grafana/dashboards:ro
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:3001:3000"
     depends_on:
       - prometheus
 

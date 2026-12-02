@@ -6,6 +6,7 @@ Registro da colaboração com IA (Claude Code), escrito durante o trabalho e nã
 
 - **Spec antes de código.** O `SPEC.md` e o `CLAUDE.md` são o contrato. A IA lê os dois antes de qualquer tarefa, e uma divergência entre código e spec é resolvida a favor da spec.
 - **Plano aprovado antes de codar.** Em cada etapa a IA propõe um plano (esquema, arquivos, testes, verificação), eu questiono e só então ela implementa.
+- **Revisão commit a commit.** A IA implementa um passo do plano por vez e para: mostra o que mudou, o resultado dos testes e a mensagem de commit sugerida, e só commita quando eu digo "pode commitar". Cada revisão fica pequena e o histórico legível; o `git log` da etapa 8 mostra commits de uma ideia cada.
 - **Versões nunca de memória.** Dependências e imagens são conferidas na documentação atual (context7), no `start.spring.io` e no Maven Central/Docker Hub.
 - **Verificação executável.** "Pronto" significa build, testes e Compose rodando, com a saída mostrada.
 
@@ -155,3 +156,33 @@ Logs JSON com `correlationId`, duas métricas de negócio (`settlements_total{cu
 - Grafana: o dashboard carregou sozinho (`/api/search`), e as 5 consultas dos painéis rodaram no Grafana e voltaram com sucesso. Abri `localhost:3000` e o dashboard apareceu.
 - Não medi o p95 de novo, não testei o circuito abrindo no dashboard (`FX_MOCK_FAILURE_RATE=1`) e não olhei os valores dos painéis com tráfego contínuo.
 
+## Etapa 8 — Frontend: revisão de design com a skill impeccable
+
+### Como usei
+Depois de o painel funcionar, rodei a skill `impeccable` sobre `frontend/src/app` em ciclos de crítica, correção e nova crítica, com commits pequenos. Três instrumentos: `critique` (as 10 heurísticas de Nielsen, com dois agentes), `audit` (acessibilidade, desempenho, tema, responsivo) e o detector determinístico, que também roda a cada arquivo escrito e fechou com 0 achados. Notas: crítica 25/40, audit 14/20, nova crítica 30/40.
+
+### Erros da IA que a revisão achou, e o que fiz
+1. **Liquidar sem simulação atual (P1 da primeira crítica).** O botão ficava habilitado com a simulação carregando, em erro ou de outro valor, então o operador podia pagar um valor que não tinha visto. Corrigido em `2d44a19`: só habilita com simulação atual e sem erro. É o achado que mais pesa: toca no dinheiro, e o projeto não tem teste de componente que o cobrisse.
+2. **Acessibilidade (audit).** Anel de foco com ~1,8:1 de contraste (medido pelo audit), sem skip link, `aria-live` que relia a simulação inteira a cada dígito, botão "Liquidar" sem o cedente no nome e `<main>` aninhado. Corrigido em `9b074a4`. A razão de contraste depois da correção não consta nos relatórios; só sei que o tom do `--ring` ficou mais escuro.
+3. **Liquidação sem confirmação visível.** O botão não dizia valor nem cedente, o toast repetia o recibo e cobria a gaveta, e o botão ficava abaixo da dobra em tela baixa (`c5af30c`, `c6eca3d`).
+4. **Menores:** números alinhados à esquerda e coluna de moeda repetida (`0528668`), título da página sem hierarquia sobre as seções (`5c3f775`), placeholder "5,4321" que parecia dado real e texto que escondia a regra das 4 h (`fb984a5`), e o Extrato sem a derivação do preço, que virou um componente compartilhado com o Painel (`b3a3ec9`, o único refactor, e a gaveta `e12d78b`).
+
+### O que não apliquei, e limites
+- **Fora de propósito:** totais por moeda (o `DECISIONS.md` já corta totais) e ordenação por coluna. Foram minhas as escolhas do que aceitar; a skill só sugere.
+- **Abertos na segunda crítica (4 P2):** idade da cotação e valor a pagar na lista de Pendentes dependem de campo novo na API; o cabeçalho do Extrato sem cue de moeda e os botões de data de 20 px são ajustes que deixei para depois.
+- **A nota é da mesma ferramenta que sugeriu as correções:** serve como indicador, não como prova. O mobile do audit foi só emulado por iframe, e os relatórios ficam em `.impeccable/`, local e fora do git.
+
+## Etapa 8 — Frontend: liquidação em lote nos pendentes
+
+### Plano dado à IA (resumo)
+Usar o `POST /settlements/batch`, que nenhuma tela chamava: checkbox na lista de pendentes, barra flutuante com "Liquidar"/"Limpar" e uma gaveta que confirma e depois mostra o resultado item a item (200/207). Decisões minhas no plano: uma moeda por lote, confirmação sem total (o front não soma dinheiro), seleção que sobrevive à troca de página com "selecionar todos" até o teto de 100, e um commit revisado por vez. Na revisão, perguntei se um 207 faria o painel repetir o envio sozinho: não faz (mutations com `retry: 0`, e só os itens 5xx oferecem reenvio, por clique do operador).
+
+### Erros da IA e como foram detectados
+1. **API depreciada escrita de memória (detectado por mim, no aviso do IDE).** A IA usou `queryClient.fetchQuery`, depreciado na versão instalada (TanStack Query 5.108). A tipagem indicava o substituto, `queryClient.query`, com o mesmo comportamento. É a regra "versões nunca de memória" valendo também para a API de uma biblioteca, não só para o número da versão.
+2. **Layout quebrado no celular (detectado quando pedi o teste no navegador, em 375 px).** A gaveta do lote copiou o `w-full` das gavetas existentes, que perde para o `data-[side=right]:w-3/4` do shadcn: ficava com 75% da tela e espremia as linhas. O mesmo defeito já existia nas gavetas de liquidação e do extrato; corrigido nas três. No mesmo teste, a IA viu que o checkbox de seleção parcial mostrava o mesmo ✓ da página inteira.
+3. **Afirmação não medida numa mensagem de commit (apontada pela própria IA).** A mensagem do `fix` das gavetas diz que, no desktop, elas ficavam com 384 px; o valor foi deduzido das classes, e só o "depois" (448 px) foi medido.
+
+### Verificação executada
+- `npm run lint && npm run typecheck && npm test && npm run build`: 12 testes, 3 novos (regras puras do lote). Estraguei cada regra de propósito (reenviar também 4xx, ignorar o resultado do reenvio, gerar chave nova a cada envio): cada defeito derrubou exatamente o seu teste, e o código foi restaurado.
+- API: um lote com um título já liquidado respondeu 207 (um 409 com `problem`, um 201 com `settlement`); o reenvio com a mesma chave devolveu o item feito como 200.
+- Navegador (desktop e 375 px): lote todo aceito, 207 com o motivo da recusa e sem botão de reenvio, aviso de "selecionar todos" e barra numa linha. **Não testado:** o reenvio de itens 5xx (exige o câmbio fora) e o teto de 100 na tela (o banco tinha 35 pendentes).

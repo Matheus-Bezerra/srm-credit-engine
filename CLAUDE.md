@@ -26,6 +26,7 @@ Orientações para qualquer agente (ou pessoa) que trabalhe neste repositório. 
 - Nada direto na `main`. Nomes: `feat/...`, `fix/...`, `docs/...`, `test/...`, `chore/...`, `ci/...`.
 - `CONTEXTO.md` é nota local e **não é versionado** (está no `.gitignore`).
 - **Conventional Commits** em blocos atômicos (um commit = uma ideia que compila e passa nos testes).
+- **Revisão commit a commit.** Implemente um passo do plano por vez e pare: mostre o que mudou, o resultado dos testes e a mensagem de commit sugerida, e só commite quando o usuário disser "pode commitar". Não encadeie passos sozinho. Por quê: cada revisão fica pequena e o histórico conta a etapa. Só o pedido explícito de commit autoriza; uma frase sobre outro assunto, não.
 - Assunto curto no imperativo (`feat(pricing): ...`); **o corpo explica o porquê**: o problema, a decisão e o trade-off. Não liste arquivos nem repita o diff.
 - Escopos: `pricing`, `fx`, `settlement`, `statement`, `api`, `persistence`, `observability`, `frontend`, `infra`, `ci`, `docs`.
 - Descrições de PR escritas para ensinar: contexto → decisão → alternativas descartadas → como verificar. Um dev júnior deve aprender lendo.

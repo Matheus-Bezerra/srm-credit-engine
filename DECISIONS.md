@@ -84,3 +84,9 @@ O que foi deliberadamente cortado ou simplificado, e por quê. Atualizado quando
 | **Dashboard do Grafana provisionado, 4 painéis** | Liquidações por minuto, p95 da precificação contra a meta de 50 ms, chamadas ao câmbio e estado do circuito. Vem do repositório, sem importar à mão. Os nomes das séries foram conferidos no `/actuator/prometheus` real. | Se surgirem outros fluxos a acompanhar. |
 | **Sem tracing distribuído, alertas nem agregação de logs** | Há um só serviço, então o `correlationId` basta; alertas e Loki/ELK pedem infraestrutura que o enunciado não cobra. | Com mais de um serviço ou plantão real. |
 | **`SimulationService` renomeado para `PricingService`** | Calcula o preço para dois clientes: a simulação do operador e a liquidação. O nome antigo sugeria que a liquidação dependia da simulação. A camada HTTP manteve os nomes (`SimulationRequest`/`Response`) para não mudar os schemas do Swagger. | — |
+
+## Etapa 8 — Frontend
+
+| Decisão | Por quê | Quando revisitar |
+|---|---|---|
+| **Lote nos pendentes: uma moeda por lote, sem total na confirmação** | A API aceita moeda por item, mas a mesa paga um borderô numa moeda; um seletor por linha só acrescentaria estado. A confirmação lista os títulos sem somar nada, porque o front não faz conta com dinheiro, e o valor pago de cada item só existe depois que a API liquida. A seleção sobrevive à troca de página e para em 100 (o teto do lote); "selecionar todos" pega os 100 pendentes mais recentes. Reenvio: só os itens com falha transitória (5xx), com a mesma chave de lote; 404/409/422 são definitivos. | Se a mesa precisar de moedas diferentes no mesmo lote, ou de um total previsto (exigiria a API simular o lote). |
