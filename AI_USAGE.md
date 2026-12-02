@@ -138,3 +138,20 @@ Cadastro de recebíveis (`PENDING`), liquidação unitária e em lote com `Idemp
   | USD, 90 dias (cotação já gravada) | 0,8 / 1,1 / 2,0 ms | 1,9 / 3,9 / 7,0 ms | 8,3 / 21,2 / 28,8 ms |
 
   O p95 ficou entre 1,1 e 25,7 ms, abaixo de 50 ms em todos os cenários, inclusive com 100 clientes simultâneos (o máximo isolado foi 101 ms, e o p99 do cheque chegou a 65 ms). Uma segunda rodada de 1 e 8 clientes, feita por engano com o mesmo script, deu p95 de 0,8 a 2,6 ms: a variação entre rodadas é grande, então os números valem como ordem de grandeza. Limites: o USD usou a cotação já gravada (sem chamar o provedor, que pode levar segundos quando a cotação passa de 15 min); é máquina de desenvolvimento; o cliente de teste (Python, mesma máquina) divide CPU com o servidor e infla os tempos com 100 clientes; e o pool de conexões não está configurado (padrão do Hikari); não verifiquei se a espera por conexão explica a alta de p50 com 100 clientes.
+
+## Etapa 7 — Observabilidade
+
+### Plano dado à IA (resumo)
+Logs JSON com `correlationId`, duas métricas de negócio (`settlements_total{currency,type}` e `pricing_duration`), dashboard do Grafana provisionado e atualização de SPEC, DECISIONS e roadmap, sem dependência nova. Decisões minhas no plano: reusar as métricas do Resilience4j no câmbio (sem contador próprio), logs sempre JSON, logs em UTC (a IA tinha o fuso como "a confirmar"; perguntei se o banco estava em Brasília, e não está: só a borda da API converte), dashboard de 4 painéis, poucos testes e um commit revisado por vez. Durante a etapa decidi também renomear `SimulationService` para `PricingService`, porque a liquidação usa o mesmo cálculo e o nome sugeria o contrário.
+
+### Erros da IA e como foram detectados
+1. **Testes demais e genéricos no plano (detectado na minha revisão do plano).** A IA propôs testes do caminho feliz do header, da perda de corrida, do timer e de configuração. Lembrei que o enunciado cobra o contrário (testes de happy path em massa são anti-padrão). Ficaram dois, cada um provando uma regra: só UUID entra no log e o MDC não vaza; o contador não sobe no replay idempotente.
+2. **Teste instável do extrato, de código da IA (detectado na suíte completa desta etapa; causa não confirmada, ainda sem correção).** `combinedFiltersArePagedNewestFirstWithStableOrder` falhou uma vez em 139 e passou em 3 rodadas isoladas. A hipótese: o teste ordena o empate com `UUID.compareTo` do Java (com sinal), e o Postgres ordena `s.id DESC` byte a byte (sem sinal), então os dois divergem em cerca de metade dos sorteios. Ainda não forcei os UUIDs para provar. A correção prevista é comparar como texto em minúsculas, em commit separado.
+
+### Verificação executada
+- `./mvnw test`: 138 testes, 0 falhas depois do refactor. Na primeira rodada completa, 139 testes e 1 falha (o teste do item 2). A contagem caiu de 139 para 138 depois que apaguei os relatórios do Surefire; suspeito de relatório velho, mas não confirmei.
+- Logs: `ecs` e não `logstash`, porque o ECS escreve o instante em UTC (`Z`) e o `logstash` usa o fuso da máquina (conferido na documentação do Spring Boot via context7). A saída dos testes mostrou JSON com `correlationId` nas linhas da requisição.
+- Compose: reconstruí o `api`, gerei uma simulação e duas liquidações (BRL e USD, as duas 201) e conferi no `/actuator/prometheus` as séries `settlements_total`, `pricing_duration_seconds_bucket` e `resilience4j_circuitbreaker_*` **antes** de escrever o JSON do dashboard (os nomes do plano eram de memória).
+- Grafana: o dashboard carregou sozinho (`/api/search`), e as 5 consultas dos painéis rodaram no Grafana e voltaram com sucesso. Abri `localhost:3000` e o dashboard apareceu.
+- Não medi o p95 de novo, não testei o circuito abrindo no dashboard (`FX_MOCK_FAILURE_RATE=1`) e não olhei os valores dos painéis com tráfego contínuo.
+

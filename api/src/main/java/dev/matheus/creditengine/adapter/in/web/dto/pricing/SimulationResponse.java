@@ -2,7 +2,7 @@ package dev.matheus.creditengine.adapter.in.web.dto.pricing;
 
 import java.time.LocalDate;
 
-import dev.matheus.creditengine.application.service.pricing.Simulation;
+import dev.matheus.creditengine.application.service.pricing.PricingOutcome;
 import dev.matheus.creditengine.domain.Currency;
 import dev.matheus.creditengine.domain.pricing.PricingResult;
 import dev.matheus.creditengine.adapter.in.web.dto.fx.FxRateResponse;
@@ -21,7 +21,7 @@ public record SimulationResponse(
         @Schema(example = "BRL") Currency paymentCurrency,
         @Schema(description = "Cotação usada; null em pagamento em BRL", nullable = true) FxRateResponse fxRate) {
 
-    public static SimulationResponse from(Simulation simulation) {
+    public static SimulationResponse from(PricingOutcome simulation) {
         PricingResult result = simulation.result();
         return new SimulationResponse(
                 simulation.settlementDate(),

@@ -19,6 +19,13 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+logging:
+  structured:
+    format:
+      # JSON de uma linha por evento, com o MDC (correlationId) incluído. O formato ECS escreve o instante em UTC (Z),
+      # o mesmo fuso do banco, do Prometheus e do Grafana; a API é que converte para Brasília na borda.
+      console: ecs
+
 management:
   endpoints:
     web:

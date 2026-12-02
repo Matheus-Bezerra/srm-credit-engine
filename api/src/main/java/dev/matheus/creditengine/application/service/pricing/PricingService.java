@@ -15,6 +15,8 @@ import dev.matheus.creditengine.domain.pricing.PricingEngine;
 import dev.matheus.creditengine.domain.pricing.PricingRequest;
 import dev.matheus.creditengine.domain.pricing.PricingResult;
 import dev.matheus.creditengine.domain.pricing.SettlementCalendar;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -24,14 +26,15 @@ import lombok.RequiredArgsConstructor;
  */
 @Service
 @RequiredArgsConstructor
-public class SimulationService {
+public class PricingService {
 
     private final PricingEngine pricingEngine;
     private final BaseRateRepository baseRateRepository;
     private final FxRateService fxRateService;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
 
-    public Simulation simulate(SimulationCommand command) {
+    public PricingOutcome price(PricingCommand command) {
         LocalDate settlementDate = SettlementCalendar.today(clock);
         // Vencimento vencido é 422 com ou sem câmbio; checar antes evita um 503 enganoso com o provedor fora.
         pricingEngine.termBetween(settlementDate, command.dueDate());
@@ -42,14 +45,18 @@ public class SimulationService {
                 ? fxRateService.currentRate(Currency.USD, Currency.BRL)
                 : null;
 
-        PricingResult result = pricingEngine.price(new PricingRequest(
-                command.type(),
-                command.faceValue(),
-                settlementDate,
-                command.dueDate(),
-                baseRate,
-                command.paymentCurrency(),
-                fxQuote == null ? null : fxQuote.rate()));
-        return new Simulation(settlementDate, result, fxQuote);
+        PricingResult result = Timer.builder("pricing_duration")
+                .description("Tempo do motor de precificação")
+                .publishPercentileHistogram()
+                .register(meterRegistry)
+                .record(() -> pricingEngine.price(new PricingRequest(
+                        command.type(),
+                        command.faceValue(),
+                        settlementDate,
+                        command.dueDate(),
+                        baseRate,
+                        command.paymentCurrency(),
+                        fxQuote == null ? null : fxQuote.rate())));
+        return new PricingOutcome(settlementDate, result, fxQuote);
     }
 }

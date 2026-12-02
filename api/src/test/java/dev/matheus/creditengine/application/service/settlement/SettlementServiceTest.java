@@ -24,8 +24,8 @@ import dev.matheus.creditengine.application.port.out.persistence.ConcurrentUpdat
 import dev.matheus.creditengine.application.port.out.persistence.ReceivableRepository;
 import dev.matheus.creditengine.application.port.out.persistence.SettlementRepository;
 import dev.matheus.creditengine.application.port.out.persistence.SettlementRepository.IdempotencyRecord;
-import dev.matheus.creditengine.application.service.pricing.Simulation;
-import dev.matheus.creditengine.application.service.pricing.SimulationService;
+import dev.matheus.creditengine.application.service.pricing.PricingOutcome;
+import dev.matheus.creditengine.application.service.pricing.PricingService;
 import dev.matheus.creditengine.domain.Currency;
 import dev.matheus.creditengine.domain.Money;
 import dev.matheus.creditengine.domain.ReceivableType;
@@ -34,6 +34,7 @@ import dev.matheus.creditengine.domain.pricing.Term;
 import dev.matheus.creditengine.domain.receivable.Receivable;
 import dev.matheus.creditengine.domain.receivable.ReceivableAlreadySettledException;
 import dev.matheus.creditengine.domain.settlement.Settlement;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 /**
  * As janelas de corrida da idempotência, na ordem exata. Com threads reais elas acontecem, mas não sob comando; aqui
@@ -48,10 +49,10 @@ class SettlementServiceTest {
 
     private final ReceivableRepository receivables = mock(ReceivableRepository.class);
     private final SettlementRepository settlements = mock(SettlementRepository.class);
-    private final SimulationService simulationService = mock(SimulationService.class);
+    private final PricingService pricingService = mock(PricingService.class);
     private final TransactionTemplate transaction = mock(TransactionTemplate.class);
-    private final SettlementService service = new SettlementService(receivables, settlements, simulationService,
-            transaction, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final SettlementService service = new SettlementService(receivables, settlements, pricingService,
+            transaction, Clock.fixed(NOW, ZoneOffset.UTC), new SimpleMeterRegistry());
 
     private final Receivable pending = Receivable.register(UUID.randomUUID(), ReceivableType.DUPLICATA_MERCANTIL,
             new Money(new BigDecimal("100000.00"), Currency.BRL), TODAY.plusDays(90), NOW);
@@ -71,7 +72,7 @@ class SettlementServiceTest {
 
         assertThat(outcome.replayed()).isTrue();
         assertThat(outcome.settlement().id()).isEqualTo(original.id());
-        verify(simulationService, never()).simulate(any());
+        verify(pricingService, never()).price(any());
     }
 
     /** A confirma enquanto B espera o lock do UPDATE: a escrita de B falha, e B devolve a liquidação de A. */
@@ -81,7 +82,7 @@ class SettlementServiceTest {
                 .thenReturn(Optional.empty())
                 .thenReturn(Optional.of(new IdempotencyRecord(command.requestHash(), original.id())));
         when(receivables.findById(pending.id())).thenReturn(Optional.of(pending));
-        when(simulationService.simulate(any())).thenReturn(new Simulation(TODAY, pricing(), null));
+        when(pricingService.price(any())).thenReturn(new PricingOutcome(TODAY, pricing(), null));
         doThrow(new ConcurrentUpdateException("versão mudou", null)).when(transaction).executeWithoutResult(any());
         when(settlements.findById(original.id())).thenReturn(Optional.of(original));
 

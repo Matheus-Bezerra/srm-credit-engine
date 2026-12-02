@@ -10,11 +10,13 @@ import java.time.Instant;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
 import dev.matheus.creditengine.ApiIntegrationTest;
 import dev.matheus.creditengine.domain.pricing.SettlementCalendar;
+import io.micrometer.core.instrument.MeterRegistry;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -26,6 +28,9 @@ class SettlementApiTest extends ApiIntegrationTest {
     private static final String ALFA = "a5519000-0000-4000-8000-000000000001";
 
     private final JsonMapper mapper = JsonMapper.builder().build();
+
+    @Autowired
+    private MeterRegistry meters;
 
     @Test
     void goldenCaseC1IsRecordedToTheCentAndReceivableBecomesSettled() {
@@ -94,6 +99,21 @@ class SettlementApiTest extends ApiIntegrationTest {
                 .jsonPath("$.id").isEqualTo(original)
                 .jsonPath("$.paidAmount").isEqualTo("23337.77");
         assertThat(countRows("settlements")).isEqualTo(1);
+    }
+
+    /** O painel de liquidações/min não pode inflar com retry: só a liquidação gravada conta, o replay não. */
+    @Test
+    void settlementsCounterCountsTheNewSettlementButNotTheReplay() {
+        String receivable = registerReceivable("CHEQUE_PRE_DATADO", "25000.00", 60);
+        String key = UUID.randomUUID().toString();
+        double before = settlementsCount("USD", "CHEQUE_PRE_DATADO");
+        insertManualQuote("5.4321", NOW);
+
+        settle(receivable, "USD", key).expectStatus().isCreated();
+        assertThat(settlementsCount("USD", "CHEQUE_PRE_DATADO")).isEqualTo(before + 1);
+
+        settle(receivable, "USD", key).expectStatus().isOk();
+        assertThat(settlementsCount("USD", "CHEQUE_PRE_DATADO")).isEqualTo(before + 1);
     }
 
     @Test
@@ -223,6 +243,10 @@ class SettlementApiTest extends ApiIntegrationTest {
                         """.formatted(rate, SettlementCalendar.format(validFrom)))
                 .exchange()
                 .expectStatus().isCreated();
+    }
+
+    private double settlementsCount(String currency, String type) {
+        return meters.counter("settlements_total", "currency", currency, "type", type).count();
     }
 
     private String receivableStatus(String id) {
