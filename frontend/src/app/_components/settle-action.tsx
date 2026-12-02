@@ -1,7 +1,17 @@
+import {
+  Add01Icon,
+  ArrowRight01Icon,
+  CheckmarkCircle02Icon,
+  Loading03Icon,
+  ReloadIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import Link from 'next/link';
 
+import { Notice } from '@/components/notice';
 import { Button } from '@/components/ui/button';
 import type { SettleOutcome } from '@/hooks/use-settle-flow';
+import { cn } from '@/lib/utils';
 import { formatDateTime, formatMoney } from '@/utils/format';
 
 type SettleActionProps = {
@@ -14,50 +24,60 @@ type SettleActionProps = {
 export function SettleAction({ outcome, pending, onNewOperation }: SettleActionProps) {
   const settled = outcome?.status === 'success';
   const canRetry = outcome?.status === 'error' && outcome.retryable;
+  const { label, icon } = buttonContent({ pending, settled, canRetry });
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="space-y-4">
       <Button type="submit" size="lg" className="w-full" disabled={pending || settled}>
-        {buttonLabel({ pending, settled, canRetry })}
+        {label}
+        <HugeiconsIcon
+          icon={icon}
+          strokeWidth={1.75}
+          data-icon="inline-end"
+          className={cn(pending && 'animate-spin')}
+        />
       </Button>
 
       {outcome?.status === 'error' && (
-        <div role="alert" className="border-l-2 border-destructive py-1 pl-3 text-sm">
-          <p className="font-medium text-destructive">{outcome.error.title}</p>
-          <p className="text-muted-foreground">{outcome.error.description}</p>
+        <Notice tone="error" title={outcome.error.title}>
+          <p>{outcome.error.description}</p>
           {outcome.retryable && (
-            <p className="mt-1 text-muted-foreground">
+            <p className="mt-1">
               A nova tentativa reaproveita o mesmo recebível e a mesma chave: não há risco de liquidar duas
               vezes.
             </p>
           )}
-        </div>
+        </Notice>
       )}
 
       {outcome?.status === 'success' && (
-        <div role="status" className="border-l-2 border-primary py-1 pl-3 text-sm">
-          <p className="font-medium">
-            {outcome.result.replayed ? 'Esta liquidação já tinha sido feita' : 'Liquidação concluída'}
-          </p>
-          <p className="text-muted-foreground tabular-nums">
+        <Notice
+          tone="success"
+          title={outcome.result.replayed ? 'Esta liquidação já tinha sido feita' : 'Liquidação concluída'}
+        >
+          <p className="tabular-nums">
             {formatMoney(outcome.result.settlement.paidAmount, outcome.result.settlement.paymentCurrency)}{' '}
             pagos em {formatDateTime(outcome.result.settlement.settledAt)}
           </p>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             <Button variant="outline" size="sm" asChild>
-              <Link href="/statement">Ver no extrato</Link>
+              <Link href="/statement">
+                Ver no extrato
+                <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.75} data-icon="inline-end" />
+              </Link>
             </Button>
             <Button variant="ghost" size="sm" type="button" onClick={onNewOperation}>
+              <HugeiconsIcon icon={Add01Icon} strokeWidth={1.75} data-icon="inline-start" />
               Nova operação
             </Button>
           </div>
-        </div>
+        </Notice>
       )}
     </div>
   );
 }
 
-function buttonLabel({
+function buttonContent({
   pending,
   settled,
   canRetry,
@@ -65,9 +85,9 @@ function buttonLabel({
   pending: boolean;
   settled: boolean;
   canRetry: boolean;
-}) {
-  if (pending) return 'Liquidando…';
-  if (settled) return 'Liquidado';
-  if (canRetry) return 'Tentar de novo';
-  return 'Registrar e liquidar';
+}): { label: string; icon: IconSvgElement } {
+  if (pending) return { label: 'Liquidando…', icon: Loading03Icon };
+  if (settled) return { label: 'Liquidado', icon: CheckmarkCircle02Icon };
+  if (canRetry) return { label: 'Tentar de novo', icon: ReloadIcon };
+  return { label: 'Registrar e liquidar', icon: ArrowRight01Icon };
 }

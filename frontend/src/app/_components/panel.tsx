@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { Notice } from '@/components/notice';
 import { useLiveSimulation } from '@/hooks/use-live-simulation';
 import { isSameSettlement, useSettleFlow } from '@/hooks/use-settle-flow';
 import { useFetchAssignors } from '@/http/hooks/assignors/use-fetch-assignors';
@@ -22,7 +23,6 @@ import { SimulationResult } from './simulation-result';
 
 const SETTLE_TOAST_ID = 'settle';
 
-/** Compõe o painel: formulário e liquidação à esquerda, simulação ao vivo à direita. */
 export function Panel() {
   const form = useForm<ReceivableFormInput, unknown, ReceivableFormOutput>({
     resolver: zodResolver(receivableFormSchema),
@@ -62,38 +62,47 @@ export function Panel() {
   }
 
   return (
-    <div className="grid max-w-5xl gap-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-      <section aria-labelledby="receivable-heading">
-        <h2 id="receivable-heading" className="mb-4 text-sm font-medium">
+    <form
+      onSubmit={form.handleSubmit(handleSettle)}
+      noValidate
+      className="grid max-w-6xl items-start gap-6 lg:grid-cols-2"
+    >
+      <section aria-labelledby="receivable-heading" className="rounded-xl border bg-card p-5 sm:p-6">
+        <h2 id="receivable-heading" className="mb-5 text-base font-semibold">
           Recebível
         </h2>
-        <form onSubmit={form.handleSubmit(handleSettle)} noValidate>
-          <ReceivableForm form={form} assignors={assignors.data} assignorsLoading={assignors.isPending} />
-          {assignors.isError && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
-              {errorHandler(assignors.error).description}
-            </p>
-          )}
+        <ReceivableForm form={form} assignors={assignors.data} assignorsLoading={assignors.isPending} />
+        {assignors.isError && (
+          <Notice tone="error" title="Não foi possível carregar os cedentes" className="mt-4">
+            {errorHandler(assignors.error).description}
+          </Notice>
+        )}
+      </section>
+
+      <section
+        aria-labelledby="simulation-heading"
+        className="rounded-xl border bg-card p-5 sm:p-6 lg:sticky lg:top-6"
+      >
+        <h2 id="simulation-heading" className="mb-5 text-base font-semibold">
+          Simulação
+        </h2>
+        <div aria-live="polite">
+          <SimulationResult
+            result={simulation.data}
+            error={simulation.isError ? errorHandler(simulation.error) : null}
+            idle={simulation.idle}
+            loading={simulation.isFetching}
+            outdated={simulation.outdated}
+          />
+        </div>
+        <div className="mt-6">
           <SettleAction
             outcome={visibleOutcome}
             pending={settleFlow.pending}
             onNewOperation={() => form.reset(receivableFormDefaults)}
           />
-        </form>
+        </div>
       </section>
-
-      <section aria-labelledby="simulation-heading" aria-live="polite">
-        <h2 id="simulation-heading" className="mb-4 text-sm font-medium">
-          Simulação
-        </h2>
-        <SimulationResult
-          result={simulation.data}
-          error={simulation.isError ? errorHandler(simulation.error) : null}
-          idle={simulation.idle}
-          loading={simulation.isFetching}
-          outdated={simulation.outdated}
-        />
-      </section>
-    </div>
+    </form>
   );
 }

@@ -1,3 +1,7 @@
+import { Calculator01Icon, Loading03Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+
+import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FX_SOURCE_LABELS } from '@/constants/receivables';
 import type { SimulatePricingResponse } from '@/http/types/pricing/simulate-pricing';
@@ -17,18 +21,22 @@ type SimulationResultProps = {
 export function SimulationResult({ result, error, idle, loading, outdated }: SimulationResultProps) {
   if (idle) {
     return (
-      <p className="text-sm text-muted-foreground">
-        Preencha valor, vencimento, tipo e moeda para ver a simulação.
-      </p>
+      <div className="flex flex-col items-center gap-3 py-10 text-center">
+        <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <HugeiconsIcon icon={Calculator01Icon} strokeWidth={1.75} className="size-5" />
+        </span>
+        <p className="max-w-64 text-sm text-pretty text-muted-foreground">
+          Preencha valor, vencimento, tipo e moeda para ver a simulação.
+        </p>
+      </div>
     );
   }
 
   if (error && !outdated) {
     return (
-      <div role="alert" className="border-l-2 border-destructive py-1 pl-3">
-        <p className="text-sm font-medium text-destructive">{error.title}</p>
-        <p className="text-sm text-muted-foreground">{error.description}</p>
-      </div>
+      <Notice tone="error" title={error.title}>
+        {error.description}
+      </Notice>
     );
   }
 
@@ -37,13 +45,21 @@ export function SimulationResult({ result, error, idle, loading, outdated }: Sim
   }
 
   return (
-    <div className={cn('transition-opacity', outdated && 'opacity-60')} aria-busy={outdated}>
-      <p className="text-xs text-muted-foreground">Valor pago ao cedente</p>
-      <p className="text-3xl font-semibold tracking-tight tabular-nums">
+    <div className={cn('transition-opacity duration-200', outdated && 'opacity-60')} aria-busy={outdated}>
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-sm text-muted-foreground">Valor pago ao cedente</p>
+        {outdated && (
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <HugeiconsIcon icon={Loading03Icon} strokeWidth={1.75} className="size-3.5 animate-spin" />
+            Atualizando
+          </span>
+        )}
+      </div>
+      <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
         {formatMoney(result.paidAmount, result.paymentCurrency)}
       </p>
 
-      <dl className="mt-5 divide-y border-y text-sm">
+      <dl className="mt-6 divide-y border-t text-sm">
         <Row label="Valor presente">{formatMoney(result.presentValueBrl, 'BRL')}</Row>
         <Row label="Deságio">{formatMoney(result.discountBrl, 'BRL')}</Row>
         <Row label="Prazo">
@@ -70,7 +86,7 @@ export function SimulationResult({ result, error, idle, loading, outdated }: Sim
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2">
+    <div className="flex items-baseline justify-between gap-4 py-2.5">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="text-right tabular-nums">{children}</dd>
     </div>
@@ -80,9 +96,9 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function ResultSkeleton() {
   return (
     <div className="space-y-3" aria-label="Calculando">
-      <Skeleton className="h-3 w-32" />
-      <Skeleton className="h-8 w-56" />
-      <Skeleton className="mt-5 h-40 w-full" />
+      <Skeleton className="h-4 w-36" />
+      <Skeleton className="h-10 w-64" />
+      <Skeleton className="mt-6 h-48 w-full" />
     </div>
   );
 }

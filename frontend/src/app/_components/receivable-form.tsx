@@ -22,7 +22,7 @@ export function ReceivableForm({ form, assignors, assignorsLoading }: Receivable
   const { errors } = formState;
 
   return (
-    <FieldGroup className="gap-4">
+    <FieldGroup className="gap-5">
       <Controller
         control={control}
         name="assignorId"
@@ -47,27 +47,51 @@ export function ReceivableForm({ form, assignors, assignorsLoading }: Receivable
         )}
       />
 
-      <Controller
-        control={control}
-        name="receivableType"
-        render={({ field }) => (
-          <Field>
-            <FieldLabel htmlFor="receivableType">Tipo</FieldLabel>
-            <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger id="receivableType" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(RECEIVABLE_TYPE_LABELS).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-        )}
-      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Controller
+          control={control}
+          name="receivableType"
+          render={({ field }) => (
+            <Field>
+              <FieldLabel htmlFor="receivableType">Tipo</FieldLabel>
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger id="receivableType" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(RECEIVABLE_TYPE_LABELS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="paymentCurrency"
+          render={({ field }) => (
+            <Field>
+              <FieldLabel htmlFor="paymentCurrency">Moeda de pagamento</FieldLabel>
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger id="paymentCurrency" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(CURRENCY_LABELS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+        />
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Controller
@@ -106,28 +130,6 @@ export function ReceivableForm({ form, assignors, assignorsLoading }: Receivable
           <FieldError errors={[errors.dueDate]} />
         </Field>
       </div>
-
-      <Controller
-        control={control}
-        name="paymentCurrency"
-        render={({ field }) => (
-          <Field>
-            <FieldLabel htmlFor="paymentCurrency">Moeda de pagamento</FieldLabel>
-            <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger id="paymentCurrency" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(CURRENCY_LABELS).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-        )}
-      />
     </FieldGroup>
   );
 }
