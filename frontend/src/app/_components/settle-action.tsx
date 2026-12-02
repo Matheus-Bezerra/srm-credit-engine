@@ -39,7 +39,12 @@ export function SettleAction({
 
   return (
     <div className="space-y-4">
-      <Button type="submit" size="lg" className="w-full" disabled={pending || settled || !ready}>
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full disabled:pointer-events-auto disabled:cursor-not-allowed disabled:bg-muted disabled:text-foreground/70 disabled:opacity-100"
+        disabled={pending || settled || !ready}
+      >
         <span className="truncate">{label}</span>
         <HugeiconsIcon
           icon={icon}

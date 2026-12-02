@@ -170,7 +170,7 @@ function SettleSheetBody({ receivable, assignorName }: { receivable: Receivable;
 
         <Button
           size="lg"
-          className="w-full"
+          className="w-full disabled:pointer-events-auto disabled:cursor-not-allowed disabled:bg-muted disabled:text-foreground/70 disabled:opacity-100"
           disabled={settleFlow.pending || settled || !ready}
           onClick={handleSettle}
         >
