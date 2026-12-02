@@ -43,7 +43,7 @@ type SettleSheetProps = {
 export function SettleSheet({ receivable, assignorName, onOpenChange }: SettleSheetProps) {
   return (
     <Sheet open={receivable !== null} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 sm:max-w-md">
+      <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
         <SheetHeader className="border-b p-5">
           <SheetTitle className="text-base font-semibold">Liquidar recebível</SheetTitle>
           <SheetDescription>Confira o valor na moeda de pagamento antes de liquidar.</SheetDescription>

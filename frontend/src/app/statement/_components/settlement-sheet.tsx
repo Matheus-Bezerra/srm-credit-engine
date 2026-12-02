@@ -21,7 +21,7 @@ type SettlementSheetProps = {
 export function SettlementSheet({ settlement, assignorName, onClose }: SettlementSheetProps) {
   return (
     <Sheet open={settlement !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-md">
+      <SheetContent className="gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-md">
         <SheetHeader className="border-b p-5">
           <SheetTitle className="text-base font-semibold">Liquidação</SheetTitle>
           <SheetDescription>
