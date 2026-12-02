@@ -23,5 +23,5 @@ Vale junto com o `CLAUDE.md` da raiz (regras de git, commits, idioma). Aqui fica
 ## Antes de dizer que terminou
 
 ```bash
-npm run lint && npm run typecheck && npm run format:check && npm run build
+npm run lint && npm run typecheck && npm test && npm run format:check && npm run build
 ```

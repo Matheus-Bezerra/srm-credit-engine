@@ -20,6 +20,7 @@ Painel do operador do SRM Credit Engine: simula a precificação em tempo real, 
 - nuqs (estado na URL).
 - react-hook-form + zod.
 - ESLint + Prettier.
+- Vitest para as funções puras com regra (formatação de dinheiro e data, tratamento de erro). Teste prova regra, não configuração.
 
 ## Estrutura de pastas
 
@@ -106,6 +107,7 @@ Dashboard de back-office, sóbrio:
 npm run dev          # http://localhost:3000 (API em NEXT_PUBLIC_API_URL)
 npm run lint         # ESLint
 npm run typecheck    # tsc --noEmit
+npm test             # Vitest
 npm run format       # Prettier (escreve)
 npm run format:check # Prettier (só confere; usado na CI)
 npm run build
