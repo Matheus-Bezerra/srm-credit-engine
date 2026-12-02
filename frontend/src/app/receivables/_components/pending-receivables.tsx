@@ -15,6 +15,7 @@ import type { Receivable } from '@/http/types/receivables/register-receivable';
 import { cn } from '@/lib/utils';
 import { errorHandler } from '@/utils/error-handler';
 
+import { BatchSettleSheet } from './batch-settle-sheet';
 import { PendingTable } from './pending-table';
 import { SelectAllNotice } from './select-all-notice';
 import { SelectionBar } from './selection-bar';
@@ -93,6 +94,14 @@ export function PendingReceivables() {
         receivable={selected}
         assignorName={selected ? assignorNames.get(selected.assignorId) : undefined}
         onOpenChange={(open) => !open && setSelected(null)}
+      />
+
+      <BatchSettleSheet
+        open={batchOpen}
+        receivables={selection.items}
+        assignorNames={assignorNames}
+        onOpenChange={setBatchOpen}
+        onFinished={selection.clear}
       />
 
       <SelectionBar
