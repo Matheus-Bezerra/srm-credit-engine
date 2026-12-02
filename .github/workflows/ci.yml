@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Um push novo no mesmo PR cancela a execução antiga: só o último commit interessa.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (build e testes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: api/pom.xml
+      # verify compila, roda testes unitários e de integração (Testcontainers usa o Docker do runner).
+      - run: ./mvnw -B verify
+
+  frontend:
+    name: Frontend (lint, tipos, formatação, testes e build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # Validada com zod em src/config/env.ts; no CI basta ser uma URL válida.
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # Mesma versão da imagem (frontend/Dockerfile).
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    name: Imagens do Compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # O compose usa ${VAR:?}: sem as variáveis, falha ao ler o arquivo, até no build.
+      # O .env é ignorado pelo git; o exemplo fornece valores fictícios e, de quebra,
+      # o CI quebra se alguém criar uma variável obrigatória e esquecer o exemplo.
+      - run: cp .env.example .env
+      - run: docker compose build
