@@ -14,11 +14,13 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@/components/ui/sidebar';
 import { NAV_ITEMS } from '@/constants/nav';
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const { isMobile, setOpenMobile } = useSidebar();
 
   return (
     <Sidebar collapsible="icon">
@@ -43,7 +45,8 @@ export function AppSidebar() {
                     tooltip={item.title}
                     className="h-9"
                   >
-                    <Link href={item.href}>
+                    {/* No mobile o menu é uma gaveta modal: sem fechar, ela trava a rolagem da página. */}
+                    <Link href={item.href} onClick={() => isMobile && setOpenMobile(false)}>
                       <HugeiconsIcon icon={item.icon} strokeWidth={1.75} />
                       <span>{item.title}</span>
                     </Link>
