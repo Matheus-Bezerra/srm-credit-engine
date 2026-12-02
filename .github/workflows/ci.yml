@@ -57,3 +57,15 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run build
+
+  docker:
+    name: Imagens do Compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # O compose usa ${VAR:?}: sem as variáveis, falha ao ler o arquivo, até no build.
+      # O .env é ignorado pelo git; o exemplo fornece valores fictícios e, de quebra,
+      # o CI quebra se alguém criar uma variável obrigatória e esquecer o exemplo.
+      - run: cp .env.example .env
+      - run: docker compose build
