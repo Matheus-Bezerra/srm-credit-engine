@@ -113,3 +113,5 @@ npm run format       # Prettier (escreve)
 npm run format:check # Prettier (só confere; usado na CI)
 npm run build
 ```
+
+No Docker Compose (a partir da raiz), o serviço `frontend` sobe a build de produção (`output: 'standalone'`) em http://localhost:3000. A `NEXT_PUBLIC_API_URL` entra como build arg, porque o Next a embute no bundle: trocar a URL exige rebuild (`docker compose up -d --build frontend`). Para desenvolver, `npm run dev` fora do Docker é mais rápido; pare o container antes, porque os dois usam a porta 3000.
