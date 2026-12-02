@@ -19,7 +19,7 @@ import { formatMoney } from '@/utils/format';
 
 import { ReceivableForm } from './receivable-form';
 import { SettleAction } from './settle-action';
-import { SimulationResult } from './simulation-result';
+import { SimulationResult } from '@/components/simulation-result';
 
 const SETTLE_TOAST_ID = 'settle';
 

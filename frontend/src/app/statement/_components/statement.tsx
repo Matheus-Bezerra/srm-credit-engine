@@ -1,6 +1,7 @@
 'use client';
 
 import { Notice } from '@/components/notice';
+import { Pagination } from '@/components/pagination';
 import { useStatementFilters } from '@/hooks/use-statement-filters';
 import { useFetchAssignors } from '@/http/hooks/assignors/use-fetch-assignors';
 import { useFetchStatement } from '@/http/hooks/settlements/use-fetch-statement';
@@ -8,7 +9,6 @@ import { errorHandler } from '@/utils/error-handler';
 
 import { EmptyStatement } from './empty-statement';
 import { StatementFilters } from './statement-filters';
-import { StatementPagination } from './statement-pagination';
 import { StatementTable } from './statement-table';
 
 export function Statement() {
@@ -55,10 +55,11 @@ export function Statement() {
                 stale={statement.isPlaceholderData}
               />
               {page && (
-                <StatementPagination
+                <Pagination
                   page={params.page + 1}
                   totalPages={page.totalPages}
                   totalElements={page.totalElements}
+                  itemLabel={['liquidação', 'liquidações']}
                   disabled={statement.isFetching}
                   onPageChange={setPage}
                 />
