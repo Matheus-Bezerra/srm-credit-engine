@@ -29,11 +29,11 @@ O banco sobe com três cedentes e 30 recebíveis pendentes de demonstração. A 
 <summary>Simular falha do provedor de câmbio</summary>
 
 ```bash
-FX_MOCK_FAILURE_RATE=1 docker compose up      # toda chamada falha: retry, circuito abre, USD responde 503
-FX_MOCK_LATENCY=3s docker compose up          # estoura o timeout de 2 s
+FX_MOCK_FAILURE_RATE=1 docker compose up      # toda chamada ao provedor falha
+FX_MOCK_LATENCY=3s docker compose up          # toda chamada estoura o timeout de 2 s
 ```
 
-Pagamento em BRL continua funcionando, porque não consulta câmbio. Uma cotação manual pode ser lançada em `POST /fx-rates`.
+A API tenta de novo e, com falhas seguidas, abre o circuito (painel no Grafana). O pagamento em USD **não para na hora**: segue com a última cotação gravada enquanto ela tiver menos de 4 h e, depois disso, responde 503 sem gravar nada. Uma cotação manual (tela Câmbio ou `POST /fx-rates`) destrava. Pagamento em BRL não consulta câmbio e nunca é afetado.
 </details>
 
 ## Testes
