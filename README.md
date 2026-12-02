@@ -89,13 +89,14 @@ Premissas, perguntas ao negócio e critérios de aceite estão em [SPEC.md](SPEC
 api/        backend Spring Boot (adapter/in → application → domain ← adapter/out)
 frontend/   painel do operador (Next.js)
 infra/      Prometheus e Grafana provisionados
-docs/       diagrama ER e roadmap
+docs/       C4, diagrama ER e roadmap
 ```
 
 ## Documentação
 
 - [SPEC.md](SPEC.md): fonte da verdade (premissas P1–P14, precisão numérica, aceite)
 - [DECISIONS.md](DECISIONS.md): cortes e simplificações
+- [docs/c4.md](docs/c4.md): diagrama C4 (contexto e containers)
 - [docs/er.md](docs/er.md): modelo de dados
 - [docs/roadmap.md](docs/roadmap.md): etapas e progresso
 - [AI_USAGE.md](AI_USAGE.md): como a IA foi usada e onde errou
