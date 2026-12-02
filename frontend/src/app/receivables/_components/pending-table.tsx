@@ -3,6 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { RECEIVABLE_TYPE_LABELS } from '@/constants/receivables';
@@ -16,13 +17,33 @@ type PendingTableProps = {
   loading: boolean;
   stale: boolean;
   onSettle: (receivable: Receivable) => void;
+  isSelected: (id: string) => boolean;
+  selectionFull: boolean;
+  onToggle: (receivable: Receivable, checked: boolean) => void;
+  onTogglePage: (checked: boolean) => void;
 };
 
-const COLUMNS = 6;
+const COLUMNS = 7;
 const SKELETON_ROWS = 6;
 const EDGE_PADDING = '[&>*:first-child]:pl-4 [&>*:last-child]:pr-4';
 
-export function PendingTable({ receivables, assignorNames, loading, stale, onSettle }: PendingTableProps) {
+export function PendingTable({
+  receivables,
+  assignorNames,
+  loading,
+  stale,
+  onSettle,
+  isSelected,
+  selectionFull,
+  onToggle,
+  onTogglePage,
+}: PendingTableProps) {
+  const selectedOnPage = receivables.filter((receivable) => isSelected(receivable.id)).length;
+  const pageChecked =
+    selectedOnPage === 0 ? false : selectedOnPage === receivables.length ? true : 'indeterminate';
+  // No teto, o clique no cabeçalho só desmarca: marcar não teria efeito.
+  const pageAction = pageChecked === true || selectionFull ? false : true;
+
   return (
     <Table
       className={cn('transition-opacity duration-200', stale && 'opacity-60')}
@@ -30,6 +51,14 @@ export function PendingTable({ receivables, assignorNames, loading, stale, onSet
     >
       <TableHeader className="bg-muted/50">
         <TableRow className={cn('hover:bg-transparent', EDGE_PADDING)}>
+          <TableHead className="w-10">
+            <Checkbox
+              aria-label="Selecionar os recebíveis desta página"
+              checked={pageChecked}
+              disabled={loading || receivables.length === 0 || (selectionFull && selectedOnPage === 0)}
+              onCheckedChange={() => onTogglePage(pageAction)}
+            />
+          </TableHead>
           <TableHead>Cadastrado em</TableHead>
           <TableHead>Cedente</TableHead>
           <TableHead>Tipo</TableHead>
@@ -53,22 +82,34 @@ export function PendingTable({ receivables, assignorNames, loading, stale, onSet
             ))
           : receivables.map((receivable) => {
               const assignorName = assignorNames.get(receivable.assignorId) ?? receivable.assignorId;
+              const faceLabel = formatMoney(receivable.faceValue, 'BRL');
+              const selected = isSelected(receivable.id);
               return (
-                <TableRow key={receivable.id} className={cn('h-12', EDGE_PADDING)}>
+                <TableRow
+                  key={receivable.id}
+                  data-state={selected ? 'selected' : undefined}
+                  className={cn('h-12', EDGE_PADDING)}
+                >
+                  <TableCell>
+                    <Checkbox
+                      aria-label={`Selecionar recebível de ${assignorName}, face ${faceLabel}`}
+                      checked={selected}
+                      disabled={selectionFull && !selected}
+                      onCheckedChange={(checked) => onToggle(receivable, checked === true)}
+                    />
+                  </TableCell>
                   <TableCell className="tabular-nums">{formatDateTime(receivable.createdAt)}</TableCell>
                   <TableCell className="max-w-60 truncate font-medium">{assignorName}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{RECEIVABLE_TYPE_LABELS[receivable.receivableType]}</Badge>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatMoney(receivable.faceValue, 'BRL')}
-                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{faceLabel}</TableCell>
                   <TableCell className="tabular-nums">{formatDate(receivable.dueDate)}</TableCell>
                   <TableCell className="text-right">
                     <Button
                       variant="outline"
                       size="sm"
-                      aria-label={`Liquidar recebível de ${assignorName}, face ${formatMoney(receivable.faceValue, 'BRL')}`}
+                      aria-label={`Liquidar recebível de ${assignorName}, face ${faceLabel}`}
                       onClick={() => onSettle(receivable)}
                     >
                       Liquidar

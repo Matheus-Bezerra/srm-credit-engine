@@ -9,11 +9,15 @@ import { Notice } from '@/components/notice';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { usePendingReceivables } from '@/hooks/use-pending-receivables';
+import { usePendingSelection } from '@/hooks/use-pending-selection';
 import { useFetchAssignors } from '@/http/hooks/assignors/use-fetch-assignors';
 import type { Receivable } from '@/http/types/receivables/register-receivable';
+import { cn } from '@/lib/utils';
 import { errorHandler } from '@/utils/error-handler';
 
 import { PendingTable } from './pending-table';
+import { SelectAllNotice } from './select-all-notice';
+import { SelectionBar } from './selection-bar';
 import { SettleSheet } from './settle-sheet';
 
 /**
@@ -24,13 +28,19 @@ export function PendingReceivables() {
   const { query, page, setPage } = usePendingReceivables();
   const assignors = useFetchAssignors();
   const [selected, setSelected] = useState<Receivable | null>(null);
+  const selection = usePendingSelection();
+  const [batchOpen, setBatchOpen] = useState(false);
 
   const assignorNames = new Map(assignors.data?.map((assignor) => [assignor.id, assignor.name]));
   const data = query.data;
   const error = query.isError ? errorHandler(query.error) : null;
+  const pageItems = data?.content ?? [];
+  const pageAllSelected =
+    pageItems.length > 0 && pageItems.every((receivable) => selection.isSelected(receivable.id));
+  const showSelectAll = data !== undefined && pageAllSelected && data.totalElements > pageItems.length;
 
   return (
-    <div className="space-y-4">
+    <div className={cn('space-y-4', selection.size > 0 && 'pb-20')}>
       {error ? (
         <Notice tone="error" title={error.title}>
           {error.description}
@@ -41,12 +51,28 @@ export function PendingReceivables() {
             <EmptyPending />
           ) : (
             <>
+              {showSelectAll && (
+                <SelectAllNotice
+                  pageSize={pageItems.length}
+                  selectedCount={selection.size}
+                  totalElements={data.totalElements}
+                  loading={selection.loadingAll}
+                  onSelectAll={selection.selectAllPending}
+                  onClear={selection.clear}
+                />
+              )}
               <PendingTable
-                receivables={data?.content ?? []}
+                receivables={pageItems}
                 assignorNames={assignorNames}
                 loading={query.isPending}
                 stale={query.isPlaceholderData}
                 onSettle={setSelected}
+                isSelected={selection.isSelected}
+                selectionFull={selection.full}
+                onToggle={(receivable, checked) =>
+                  checked ? selection.add([receivable]) : selection.remove([receivable])
+                }
+                onTogglePage={(checked) => (checked ? selection.add(pageItems) : selection.remove(pageItems))}
               />
               {data && (
                 <Pagination
@@ -67,6 +93,14 @@ export function PendingReceivables() {
         receivable={selected}
         assignorName={selected ? assignorNames.get(selected.assignorId) : undefined}
         onOpenChange={(open) => !open && setSelected(null)}
+      />
+
+      <SelectionBar
+        size={selection.size}
+        full={selection.full}
+        active={!batchOpen && selected === null}
+        onClear={selection.clear}
+        onSettle={() => setBatchOpen(true)}
       />
     </div>
   );

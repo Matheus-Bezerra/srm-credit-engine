@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/http/client';
 import type {
@@ -21,4 +21,14 @@ export function useFetchReceivables(params: FetchReceivablesParams) {
     queryFn: ({ signal }) => fetchReceivables(params, signal),
     placeholderData: keepPreviousData,
   });
+}
+
+export function useLoadReceivables() {
+  const queryClient = useQueryClient();
+
+  return (params: FetchReceivablesParams) =>
+    queryClient.query({
+      queryKey: fetchReceivablesQueryKey(params),
+      queryFn: ({ signal }) => fetchReceivables(params, signal),
+    });
 }
