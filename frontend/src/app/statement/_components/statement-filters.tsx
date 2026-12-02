@@ -1,5 +1,7 @@
 'use client';
 
+import { Cancel01Icon, FilterHorizontalIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -34,13 +36,13 @@ export function StatementFilters({ applied, assignors, onApply, onClear }: State
 
   return (
     <form
-      className="flex flex-wrap items-end gap-3"
+      className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-muted/40 p-4 md:flex md:flex-wrap"
       onSubmit={(event) => {
         event.preventDefault();
         onApply(draft);
       }}
     >
-      <Field className="w-40">
+      <Field className="md:w-44">
         <FieldLabel htmlFor="from">De</FieldLabel>
         <Input
           id="from"
@@ -51,7 +53,7 @@ export function StatementFilters({ applied, assignors, onApply, onClear }: State
         />
       </Field>
 
-      <Field className="w-40">
+      <Field className="md:w-44">
         <FieldLabel htmlFor="to">Até</FieldLabel>
         <Input
           id="to"
@@ -62,7 +64,7 @@ export function StatementFilters({ applied, assignors, onApply, onClear }: State
         />
       </Field>
 
-      <Field className="w-64">
+      <Field className="col-span-2 md:w-72">
         <FieldLabel htmlFor="assignorFilter">Cedente</FieldLabel>
         <Select
           value={draft.assignorId ?? ALL}
@@ -82,7 +84,7 @@ export function StatementFilters({ applied, assignors, onApply, onClear }: State
         </Select>
       </Field>
 
-      <Field className="w-40">
+      <Field className="col-span-2 md:w-44">
         <FieldLabel htmlFor="currencyFilter">Moeda</FieldLabel>
         <Select
           value={draft.currency ?? ALL}
@@ -102,23 +104,26 @@ export function StatementFilters({ applied, assignors, onApply, onClear }: State
         </Select>
       </Field>
 
-      <Button type="submit" size="lg" disabled={isSameFilters(draft, applied)}>
-        Filtrar
-      </Button>
-
-      {(hasAnyFilter(applied) || hasAnyFilter(draft)) && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="lg"
-          onClick={() => {
-            setDraft(EMPTY_FILTERS);
-            onClear();
-          }}
-        >
-          Limpar filtros
+      <div className="col-span-2 flex gap-2 md:ml-auto">
+        <Button type="submit" className="flex-1 md:flex-none" disabled={isSameFilters(draft, applied)}>
+          <HugeiconsIcon icon={FilterHorizontalIcon} strokeWidth={1.75} data-icon="inline-start" />
+          Filtrar
         </Button>
-      )}
+
+        {(hasAnyFilter(applied) || hasAnyFilter(draft)) && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              setDraft(EMPTY_FILTERS);
+              onClear();
+            }}
+          >
+            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.75} data-icon="inline-start" />
+            Limpar
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

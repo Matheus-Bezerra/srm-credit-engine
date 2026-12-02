@@ -20,7 +20,6 @@ const statementSearchParams = {
   page: parseAsInteger.withDefault(1),
 };
 
-
 export function useStatementFilters() {
   const [filters, setFilters] = useQueryStates(statementSearchParams);
 

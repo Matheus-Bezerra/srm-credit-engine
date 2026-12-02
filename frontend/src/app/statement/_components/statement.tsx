@@ -1,10 +1,12 @@
 'use client';
 
+import { Notice } from '@/components/notice';
 import { useStatementFilters } from '@/hooks/use-statement-filters';
 import { useFetchAssignors } from '@/http/hooks/assignors/use-fetch-assignors';
 import { useFetchStatement } from '@/http/hooks/settlements/use-fetch-statement';
 import { errorHandler } from '@/utils/error-handler';
 
+import { EmptyStatement } from './empty-statement';
 import { StatementFilters } from './statement-filters';
 import { StatementPagination } from './statement-pagination';
 import { StatementTable } from './statement-table';
@@ -37,34 +39,33 @@ export function Statement() {
       />
 
       {error ? (
-        <div role="alert" className="border-l-2 border-destructive py-1 pl-3 text-sm">
-          <p className="font-medium text-destructive">{error.title}</p>
-          <p className="text-muted-foreground">{errorMessage}</p>
-        </div>
-      ) : page && page.totalElements === 0 ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          {hasFilters
-            ? 'Nenhuma liquidação encontrada com estes filtros.'
-            : 'Nenhuma liquidação registrada ainda. Liquide um recebível no Painel.'}
-        </p>
+        <Notice tone="error" title={error.title}>
+          {errorMessage}
+        </Notice>
       ) : (
-        <>
-          <StatementTable
-            settlements={page?.content ?? []}
-            assignorNames={assignorNames}
-            loading={statement.isPending}
-            stale={statement.isPlaceholderData}
-          />
-          {page && (
-            <StatementPagination
-              page={params.page + 1}
-              totalPages={page.totalPages}
-              totalElements={page.totalElements}
-              disabled={statement.isFetching}
-              onPageChange={setPage}
-            />
+        <div className="overflow-hidden rounded-xl border bg-card">
+          {page && page.totalElements === 0 ? (
+            <EmptyStatement filtered={hasFilters} />
+          ) : (
+            <>
+              <StatementTable
+                settlements={page?.content ?? []}
+                assignorNames={assignorNames}
+                loading={statement.isPending}
+                stale={statement.isPlaceholderData}
+              />
+              {page && (
+                <StatementPagination
+                  page={params.page + 1}
+                  totalPages={page.totalPages}
+                  totalElements={page.totalElements}
+                  disabled={statement.isFetching}
+                  onPageChange={setPage}
+                />
+              )}
+            </>
           )}
-        </>
+        </div>
       )}
     </div>
   );
