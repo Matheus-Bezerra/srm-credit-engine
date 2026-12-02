@@ -57,7 +57,7 @@ class ApiProblemContractTest extends ApiIntegrationTest {
         bodies.add(get("/settlements/" + UUID.randomUUID(), 404));
         bodies.add(get("/settlements?from=2026-02-01&to=2026-01-31", 400));
         bodies.add(http.post().uri("/settlements/batch").contentType(MediaType.APPLICATION_JSON)
-                .header("Idempotency-Key", UUID.randomUUID().toString()).body("{\"items\": []}").exchange()
+                .header("Idempotency-Key", UUID.randomUUID().toString()).body("{\"settlements\": []}").exchange()
                 .expectStatus().isBadRequest().returnResult(String.class).getResponseBody());
 
         for (String body : bodies) {

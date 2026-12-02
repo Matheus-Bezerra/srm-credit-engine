@@ -81,8 +81,8 @@ public interface ReceivableApi {
                 a5519000-0000-4000-8000-000000000009 não cadastrado"}""";
 
         static final String TERM = """
-                {"title": "Prazo inválido", "status": 422, "detail": "O vencimento (2026-11-30) deve ser posterior \
-                à data da liquidação (2026-11-30)"}""";
+                {"title": "Prazo inválido", "status": 422, "detail": "O vencimento (30/11/2026) deve ser posterior \
+                à data da liquidação (30/11/2026)"}""";
 
         static final String NOT_FOUND = """
                 {"title": "Recebível não encontrado", "status": 404, "detail": "Recebível \

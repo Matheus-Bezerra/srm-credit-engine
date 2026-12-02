@@ -78,7 +78,7 @@ class SettlementStatementApiTest extends ApiIntegrationTest {
 
         String query = "/settlements?from=2026-01-01&to=2026-01-15&assignorId=" + ALFA + "&currency=BRL&size=2";
         // No empate de instante, o id maior vem primeiro: a ordem não muda entre uma página e outra.
-        List<UUID> tied = a.compareTo(b) > 0 ? List.of(a, b) : List.of(b, a);
+        List<UUID> tied = compareLikePostgres(a, b) > 0 ? List.of(a, b) : List.of(b, a);
 
         get(query).jsonPath("$.totalElements").isEqualTo(3).jsonPath("$.totalPages").isEqualTo(2);
         assertThat(ids(query)).containsExactlyElementsOf(tied);
@@ -199,5 +199,14 @@ class SettlementStatementApiTest extends ApiIntegrationTest {
 
     private static OffsetDateTime utc(Instant instant) {
         return instant.atOffset(ZoneOffset.UTC);
+    }
+
+    /**
+     * O Postgres ordena o uuid byte a byte, sem sinal. {@code UUID.compareTo} usa long com sinal e inverte a ordem
+     * quando os ids diferem no bit mais alto, o que tornava este teste instável (ids são aleatórios).
+     */
+    private static int compareLikePostgres(UUID x, UUID y) {
+        int high = Long.compareUnsigned(x.getMostSignificantBits(), y.getMostSignificantBits());
+        return high != 0 ? high : Long.compareUnsigned(x.getLeastSignificantBits(), y.getLeastSignificantBits());
     }
 }

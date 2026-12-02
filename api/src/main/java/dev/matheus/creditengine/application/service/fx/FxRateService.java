@@ -69,7 +69,7 @@ public class FxRateService {
             return stored.get();
         }
         String reason = providerFailed ? "o provedor de câmbio está indisponível e " : "";
-        String lastRate = stored.map(q -> "a última cotação é de " + SettlementCalendar.format(q.validFrom()))
+        String lastRate = stored.map(q -> "a última cotação é de " + SettlementCalendar.text(q.validFrom()))
                 .orElse("não há cotação gravada");
         throw new FxRateUnavailableException("Sem cotação " + base + "/" + quote + " válida: " + reason + lastRate
                 + " (validade de " + settings.maxAge().toHours() + " h). Informe uma cotação manual ou tente mais tarde");
@@ -89,7 +89,7 @@ public class FxRateService {
         Instant now = Instants.now(clock);
         Instant effectiveFrom = validFrom == null ? now : Instants.micros(validFrom);
         if (effectiveFrom.isAfter(now)) {
-            throw new InvalidFxRateException("A vigência da cotação não pode estar no futuro: " + SettlementCalendar.format(effectiveFrom));
+            throw new InvalidFxRateException("A vigência da cotação não pode estar no futuro: " + SettlementCalendar.text(effectiveFrom));
         }
         FxQuote fxQuote = new FxQuote(UUID.randomUUID(), new ExchangeRate(base, quote, rate), effectiveFrom,
                 FxRateSource.MANUAL);

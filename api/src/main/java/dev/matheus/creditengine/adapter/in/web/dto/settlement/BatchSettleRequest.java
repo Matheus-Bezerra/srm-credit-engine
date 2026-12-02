@@ -13,5 +13,5 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record BatchSettleRequest(
         @ArraySchema(arraySchema = @Schema(description = "De 1 a 100 itens, sem recebível repetido"))
         @NotNull(message = "é obrigatório")
-        List<@NotNull(message = "não pode ser nulo") @Valid SettleRequest> items) {
+        List<@NotNull(message = "não pode ser nulo") @Valid SettleRequest> settlements) {
 }

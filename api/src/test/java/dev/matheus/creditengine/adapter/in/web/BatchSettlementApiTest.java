@@ -39,16 +39,16 @@ class BatchSettlementApiTest extends ApiIntegrationTest {
                 .expectBody()
                 .jsonPath("$.succeeded").isEqualTo(1)
                 .jsonPath("$.failed").isEqualTo(3)
-                .jsonPath("$.items[0].receivableId").isEqualTo(good)
-                .jsonPath("$.items[0].status").isEqualTo(201)
-                .jsonPath("$.items[0].settlement.paidAmount").isEqualTo("92859.94")
-                .jsonPath("$.items[0].problem").doesNotExist()
-                .jsonPath("$.items[1].status").isEqualTo(409)
-                .jsonPath("$.items[1].problem.title").isEqualTo("Recebível já liquidado")
-                .jsonPath("$.items[1].settlement").doesNotExist()
-                .jsonPath("$.items[2].status").isEqualTo(404)
-                .jsonPath("$.items[3].status").isEqualTo(503)
-                .jsonPath("$.items[3].problem.title").isEqualTo("Câmbio indisponível");
+                .jsonPath("$.results[0].receivableId").isEqualTo(good)
+                .jsonPath("$.results[0].status").isEqualTo(201)
+                .jsonPath("$.results[0].settlement.paidAmount").isEqualTo("92859.94")
+                .jsonPath("$.results[0].problem").doesNotExist()
+                .jsonPath("$.results[1].status").isEqualTo(409)
+                .jsonPath("$.results[1].problem.title").isEqualTo("Recebível já liquidado")
+                .jsonPath("$.results[1].settlement").doesNotExist()
+                .jsonPath("$.results[2].status").isEqualTo(404)
+                .jsonPath("$.results[3].status").isEqualTo(503)
+                .jsonPath("$.results[3].problem.title").isEqualTo("Câmbio indisponível");
 
         assertThat(status(good)).isEqualTo("SETTLED");
         assertThat(status(withoutFx)).isEqualTo("PENDING");
@@ -64,17 +64,17 @@ class BatchSettlementApiTest extends ApiIntegrationTest {
         byte[] original = settleBatch(key, item(first, "BRL"), item(second, "BRL"))
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.items[0].status").isEqualTo(201)
-                .jsonPath("$.items[1].status").isEqualTo(201)
+                .jsonPath("$.results[0].status").isEqualTo(201)
+                .jsonPath("$.results[1].status").isEqualTo(201)
                 .returnResult().getResponseBodyContent();
 
         settleBatch(key, item(first, "BRL"), item(second, "BRL"))
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.items[0].status").isEqualTo(200)
-                .jsonPath("$.items[0].settlement.id").isEqualTo(settlementId(original, 0))
-                .jsonPath("$.items[1].status").isEqualTo(200)
-                .jsonPath("$.items[1].settlement.id").isEqualTo(settlementId(original, 1));
+                .jsonPath("$.results[0].status").isEqualTo(200)
+                .jsonPath("$.results[0].settlement.id").isEqualTo(settlementId(original, 0))
+                .jsonPath("$.results[1].status").isEqualTo(200)
+                .jsonPath("$.results[1].settlement.id").isEqualTo(settlementId(original, 1));
         assertThat(countSettlements()).isEqualTo(2);
     }
 
@@ -103,7 +103,7 @@ class BatchSettlementApiTest extends ApiIntegrationTest {
         return http.post().uri("/settlements/batch")
                 .contentType(MediaType.APPLICATION_JSON)
                 .header("Idempotency-Key", key)
-                .body("{\"items\": [" + String.join(", ", items) + "]}")
+                .body("{\"settlements\": [" + String.join(", ", items) + "]}")
                 .exchange();
     }
 
@@ -134,7 +134,7 @@ class BatchSettlementApiTest extends ApiIntegrationTest {
     }
 
     private String settlementId(byte[] batchBody, int index) {
-        return mapper.readTree(batchBody).path("items").path(index).path("settlement").path("id").asString();
+        return mapper.readTree(batchBody).path("results").path(index).path("settlement").path("id").asString();
     }
 
     private String status(String receivable) {

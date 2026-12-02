@@ -4,7 +4,7 @@ import type { Settlement } from './settlement';
 
 /** De 1 a 100 itens, sem recebível repetido (a API recusa o lote inteiro com 400 se não for assim). */
 export type SettleBatchBody = {
-  items: SettleReceivableBody[];
+  settlements: SettleReceivableBody[];
 };
 
 export type SettleBatchVariables = {
@@ -26,5 +26,5 @@ export type BatchSettlementItem = {
 export type SettleBatchResponse = {
   succeeded: number;
   failed: number;
-  items: BatchSettlementItem[];
+  results: BatchSettlementItem[];
 };

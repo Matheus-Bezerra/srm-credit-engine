@@ -59,7 +59,7 @@ class SettlementController implements SettlementApi {
     @Override
     public ResponseEntity<BatchSettlementResponse> settleBatch(@RequestHeader(IDEMPOTENCY_KEY) UUID idempotencyKey,
                                                                @Valid @RequestBody BatchSettleRequest request) {
-        List<BatchSettlementItem> items = request.items().stream()
+        List<BatchSettlementItem> items = request.settlements().stream()
                 .map(item -> new BatchSettlementItem(item.receivableId(), item.paymentCurrency()))
                 .toList();
         BatchSettlementResponse body = BatchSettlementResponse.from(

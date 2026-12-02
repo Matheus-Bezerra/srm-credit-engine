@@ -43,11 +43,27 @@ public final class SettlementCalendar {
         return date.atStartOfDay(ZONE).toInstant();
     }
 
+    private static final DateTimeFormatter DATE_TEXT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATE_TIME_TEXT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
+
     /**
-     * O instante como texto para mensagens, no formato do JSON da API. {@code LocalDateTime.toString()} omitiria os
-     * segundos zerados ("07:00") e a mensagem não bateria com o que a API devolve.
+     * O instante no formato do JSON da API (ISO-8601, Brasília, sem offset). {@code LocalDateTime.toString()}
+     * omitiria os segundos zerados ("07:00") e o texto não bateria com o que a API devolve.
      */
     public static String format(Instant instant) {
         return DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(local(instant));
+    }
+
+    /** A data para mensagens de erro lidas por pessoas, no formato brasileiro (ex.: {@code 30/11/2026}). */
+    public static String text(LocalDate date) {
+        return DATE_TEXT.format(date);
+    }
+
+    /**
+     * O instante para mensagens de erro lidas por pessoas, em Brasília e no formato brasileiro
+     * (ex.: {@code 30/11/2026 22:23:07}). Mantém os segundos, mesmo zerados, que identificam a vigência da cotação.
+     */
+    public static String text(Instant instant) {
+        return DATE_TIME_TEXT.format(local(instant));
     }
 }
