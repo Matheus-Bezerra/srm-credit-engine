@@ -33,7 +33,7 @@ export function PendingTable({ receivables, assignorNames, loading, stale, onSet
           <TableHead>Cadastrado em</TableHead>
           <TableHead>Cedente</TableHead>
           <TableHead>Tipo</TableHead>
-          <TableHead>Valor de face</TableHead>
+          <TableHead className="text-right">Valor de face</TableHead>
           <TableHead>Vencimento</TableHead>
           <TableHead>
             <span className="sr-only">Ação</span>
@@ -60,7 +60,9 @@ export function PendingTable({ receivables, assignorNames, loading, stale, onSet
                 <TableCell>
                   <Badge variant="outline">{RECEIVABLE_TYPE_LABELS[receivable.receivableType]}</Badge>
                 </TableCell>
-                <TableCell className="tabular-nums">{formatMoney(receivable.faceValue, 'BRL')}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatMoney(receivable.faceValue, 'BRL')}
+                </TableCell>
                 <TableCell className="tabular-nums">{formatDate(receivable.dueDate)}</TableCell>
                 <TableCell className="text-right">
                   <Button variant="outline" size="sm" onClick={() => onSettle(receivable)}>

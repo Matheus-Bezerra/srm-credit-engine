@@ -14,7 +14,7 @@ type StatementTableProps = {
   stale: boolean;
 };
 
-const COLUMNS = 9;
+const COLUMNS = 8;
 const SKELETON_ROWS = 8;
 const EDGE_PADDING = '[&>*:first-child]:pl-4 [&>*:last-child]:pr-4';
 
@@ -30,12 +30,11 @@ export function StatementTable({ settlements, assignorNames, loading, stale }: S
           <TableHead>Liquidado em</TableHead>
           <TableHead>Cedente</TableHead>
           <TableHead>Tipo</TableHead>
-          <TableHead>Moeda</TableHead>
-          <TableHead>Valor de face</TableHead>
-          <TableHead>Prazo</TableHead>
-          <TableHead>Deságio</TableHead>
-          <TableHead>Valor pago</TableHead>
-          <TableHead>Câmbio</TableHead>
+          <TableHead className="text-right">Valor de face</TableHead>
+          <TableHead className="text-right">Prazo</TableHead>
+          <TableHead className="text-right">Deságio</TableHead>
+          <TableHead className="text-right">Valor pago</TableHead>
+          <TableHead className="text-right">Câmbio</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -58,18 +57,17 @@ export function StatementTable({ settlements, assignorNames, loading, stale }: S
                 <TableCell>
                   <Badge variant="outline">{RECEIVABLE_TYPE_LABELS[settlement.receivableType]}</Badge>
                 </TableCell>
-                <TableCell>
-                  <Badge variant={settlement.paymentCurrency === 'USD' ? 'secondary' : 'outline'}>
-                    {settlement.paymentCurrency}
-                  </Badge>
+                <TableCell className="text-right tabular-nums">
+                  {formatMoney(settlement.faceValue, 'BRL')}
                 </TableCell>
-                <TableCell className="tabular-nums">{formatMoney(settlement.faceValue, 'BRL')}</TableCell>
-                <TableCell className="tabular-nums">{settlement.termDays} d</TableCell>
-                <TableCell className="tabular-nums">{formatMoney(settlement.discountBrl, 'BRL')}</TableCell>
-                <TableCell className="font-semibold tabular-nums">
+                <TableCell className="text-right tabular-nums">{settlement.termDays} d</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatMoney(settlement.discountBrl, 'BRL')}
+                </TableCell>
+                <TableCell className="text-right font-semibold tabular-nums">
                   {formatMoney(settlement.paidAmount, settlement.paymentCurrency)}
                 </TableCell>
-                <TableCell className="text-muted-foreground tabular-nums">
+                <TableCell className="text-right text-muted-foreground tabular-nums">
                   {settlement.fxRate ? formatFxRate(settlement.fxRate.rate) : '—'}
                 </TableCell>
               </TableRow>
