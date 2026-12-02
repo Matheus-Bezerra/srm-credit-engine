@@ -16,7 +16,6 @@ export function useRegisterReceivable() {
   return useMutation({
     mutationKey: registerReceivableMutationKey(),
     mutationFn: registerReceivable,
-    // Um recebível novo entra PENDING: a lista de pendentes em cache fica velha.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [{ url: '/receivables' }] }),
   });
 }
