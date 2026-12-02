@@ -6,32 +6,41 @@ import {
   ReloadIcon,
 } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
-import Link from 'next/link';
 
 import { Notice } from '@/components/notice';
+import { SettlementReceipt } from '@/components/settlement-receipt';
 import { Button } from '@/components/ui/button';
 import type { SettleOutcome } from '@/hooks/use-settle-flow';
 import { cn } from '@/lib/utils';
-import { formatDateTime, formatMoney } from '@/utils/format';
 
 type SettleActionProps = {
   outcome: SettleOutcome | null;
   pending: boolean;
   /** Há uma simulação atual para o que está digitado: sem ela, o operador não viu o valor que vai pagar. */
   ready: boolean;
+  /** Valor e cedente da simulação atual, para o botão dizer o que vai pagar. Sem isso, o texto é genérico. */
+  payLabel?: string;
+  assignorName?: string;
   onNewOperation: () => void;
 };
 
 /** Só apresentação: o botão de liquidar e o retorno da última tentativa. */
-export function SettleAction({ outcome, pending, ready, onNewOperation }: SettleActionProps) {
+export function SettleAction({
+  outcome,
+  pending,
+  ready,
+  payLabel,
+  assignorName,
+  onNewOperation,
+}: SettleActionProps) {
   const settled = outcome?.status === 'success';
   const canRetry = outcome?.status === 'error' && outcome.retryable;
-  const { label, icon } = buttonContent({ pending, settled, canRetry });
+  const { label, icon } = buttonContent({ pending, settled, canRetry, payLabel });
 
   return (
     <div className="space-y-4">
       <Button type="submit" size="lg" className="w-full" disabled={pending || settled || !ready}>
-        {label}
+        <span className="truncate">{label}</span>
         <HugeiconsIcon
           icon={icon}
           strokeWidth={1.75}
@@ -53,27 +62,16 @@ export function SettleAction({ outcome, pending, ready, onNewOperation }: Settle
       )}
 
       {outcome?.status === 'success' && (
-        <Notice
-          tone="success"
-          title={outcome.result.replayed ? 'Esta liquidação já tinha sido feita' : 'Liquidação concluída'}
+        <SettlementReceipt
+          settlement={outcome.result.settlement}
+          replayed={outcome.result.replayed}
+          assignorName={assignorName}
         >
-          <p className="tabular-nums">
-            {formatMoney(outcome.result.settlement.paidAmount, outcome.result.settlement.paymentCurrency)}{' '}
-            pagos em {formatDateTime(outcome.result.settlement.settledAt)}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/statement">
-                Ver no extrato
-                <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.75} data-icon="inline-end" />
-              </Link>
-            </Button>
-            <Button variant="ghost" size="sm" type="button" onClick={onNewOperation}>
-              <HugeiconsIcon icon={Add01Icon} strokeWidth={1.75} data-icon="inline-start" />
-              Nova operação
-            </Button>
-          </div>
-        </Notice>
+          <Button variant="ghost" size="sm" type="button" onClick={onNewOperation}>
+            <HugeiconsIcon icon={Add01Icon} strokeWidth={1.75} data-icon="inline-start" />
+            Nova operação
+          </Button>
+        </SettlementReceipt>
       )}
     </div>
   );
@@ -83,13 +81,15 @@ function buttonContent({
   pending,
   settled,
   canRetry,
+  payLabel,
 }: {
   pending: boolean;
   settled: boolean;
   canRetry: boolean;
+  payLabel?: string;
 }): { label: string; icon: IconSvgElement } {
   if (pending) return { label: 'Liquidando…', icon: Loading03Icon };
   if (settled) return { label: 'Liquidado', icon: CheckmarkCircle02Icon };
   if (canRetry) return { label: 'Tentar de novo', icon: ReloadIcon };
-  return { label: 'Registrar e liquidar', icon: ArrowRight01Icon };
+  return { label: payLabel ?? 'Registrar e liquidar', icon: ArrowRight01Icon };
 }

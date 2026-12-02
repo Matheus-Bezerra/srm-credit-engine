@@ -2,7 +2,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
-import { toast } from 'sonner';
 
 import { Notice } from '@/components/notice';
 import { useLiveSimulation } from '@/hooks/use-live-simulation';
@@ -21,8 +20,6 @@ import { ReceivableForm } from './receivable-form';
 import { SettleAction } from './settle-action';
 import { SimulationResult } from '@/components/simulation-result';
 
-const SETTLE_TOAST_ID = 'settle';
-
 export function Panel() {
   const form = useForm<ReceivableFormInput, unknown, ReceivableFormOutput>({
     resolver: zodResolver(receivableFormSchema),
@@ -36,6 +33,11 @@ export function Panel() {
   const settleFlow = useSettleFlow();
 
   const formValidation = receivableFormSchema.safeParse(current);
+  const assignorName = assignors.data?.find((assignor) => assignor.id === current.assignorId)?.name;
+  const payLabel =
+    simulation.ready && simulation.data && assignorName
+      ? `Pagar ${formatMoney(simulation.data.paidAmount, simulation.data.paymentCurrency)} a ${assignorName}`
+      : undefined;
   const visibleOutcome =
     formValidation.success &&
     settleFlow.outcome &&
@@ -47,21 +49,8 @@ export function Panel() {
     // Defesa para o Enter no formulário: o botão já fica desabilitado sem simulação atual.
     if (!simulation.ready) return;
 
-    const result = await settleFlow.submit(values);
-
-    if (result.status === 'success') {
-      const { settlement, replayed } = result.result;
-      const paid = formatMoney(settlement.paidAmount, settlement.paymentCurrency);
-
-      toast.success(replayed ? 'Liquidação já registrada' : 'Liquidação concluída', {
-        id: SETTLE_TOAST_ID,
-        description: replayed
-          ? `A API devolveu a liquidação original de ${paid}.`
-          : `${paid} pagos ao cedente.`,
-      });
-    } else {
-      toast.error(result.error.title, { id: SETTLE_TOAST_ID, description: result.error.description });
-    }
+    // O retorno (recibo ou erro) aparece inline, ao lado do botão: não há toast repetindo a mesma coisa.
+    await settleFlow.submit(values);
   }
 
   return (
@@ -103,6 +92,8 @@ export function Panel() {
             outcome={visibleOutcome}
             pending={settleFlow.pending}
             ready={simulation.ready}
+            payLabel={payLabel}
+            assignorName={assignorName}
             onNewOperation={() => form.reset(receivableFormDefaults)}
           />
         </div>
