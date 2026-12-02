@@ -18,7 +18,7 @@ export function AppHeader() {
       {current && (
         <div className="flex items-center gap-2.5">
           <HugeiconsIcon icon={current.icon} strokeWidth={1.75} className="size-5 text-muted-foreground" />
-          <h1 className="text-base font-semibold">{current.title}</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{current.title}</h1>
           <p className="hidden text-sm text-muted-foreground sm:block">{current.description}</p>
         </div>
       )}
