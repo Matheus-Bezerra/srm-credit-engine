@@ -96,6 +96,7 @@ docs/       C4, diagrama ER e roadmap
 
 - [SPEC.md](SPEC.md): fonte da verdade (premissas P1–P14, precisão numérica, aceite)
 - [DECISIONS.md](DECISIONS.md): cortes e simplificações
+- [REVIEW.md](REVIEW.md): code review do endpoint do Anexo A, por severidade
 - [docs/c4.md](docs/c4.md): diagrama C4 (contexto e containers)
 - [docs/er.md](docs/er.md): modelo de dados
 - [docs/roadmap.md](docs/roadmap.md): etapas e progresso
