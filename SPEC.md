@@ -91,4 +91,4 @@ Momento do arredondamento: (1) VP em BRL arredondado uma vez no fim; (2) se USD,
 
 **Operação**
 - Logs JSON com `correlationId`.
-- Métricas `settlements_total{currency,type}`, `pricing_duration`, `fx_provider_calls{outcome}` em `/actuator/prometheus`, com dashboard no Grafana.
+- Métricas `settlements_total{currency,type}` e `pricing_duration` em `/actuator/prometheus`; as chamadas ao câmbio vêm das métricas do Resilience4j (`resilience4j_circuitbreaker_*`). Dashboard provisionado no Grafana.
