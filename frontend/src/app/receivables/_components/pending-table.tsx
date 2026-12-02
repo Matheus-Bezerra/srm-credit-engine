@@ -51,27 +51,33 @@ export function PendingTable({ receivables, assignorNames, loading, stale, onSet
                 ))}
               </TableRow>
             ))
-          : receivables.map((receivable) => (
-              <TableRow key={receivable.id} className={cn('h-12', EDGE_PADDING)}>
-                <TableCell className="tabular-nums">{formatDateTime(receivable.createdAt)}</TableCell>
-                <TableCell className="max-w-60 truncate font-medium">
-                  {assignorNames.get(receivable.assignorId) ?? receivable.assignorId}
-                </TableCell>
-                <TableCell>
-                  <Badge variant="outline">{RECEIVABLE_TYPE_LABELS[receivable.receivableType]}</Badge>
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {formatMoney(receivable.faceValue, 'BRL')}
-                </TableCell>
-                <TableCell className="tabular-nums">{formatDate(receivable.dueDate)}</TableCell>
-                <TableCell className="text-right">
-                  <Button variant="outline" size="sm" onClick={() => onSettle(receivable)}>
-                    Liquidar
-                    <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.75} data-icon="inline-end" />
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+          : receivables.map((receivable) => {
+              const assignorName = assignorNames.get(receivable.assignorId) ?? receivable.assignorId;
+              return (
+                <TableRow key={receivable.id} className={cn('h-12', EDGE_PADDING)}>
+                  <TableCell className="tabular-nums">{formatDateTime(receivable.createdAt)}</TableCell>
+                  <TableCell className="max-w-60 truncate font-medium">{assignorName}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{RECEIVABLE_TYPE_LABELS[receivable.receivableType]}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatMoney(receivable.faceValue, 'BRL')}
+                  </TableCell>
+                  <TableCell className="tabular-nums">{formatDate(receivable.dueDate)}</TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Liquidar recebível de ${assignorName}, face ${formatMoney(receivable.faceValue, 'BRL')}`}
+                      onClick={() => onSettle(receivable)}
+                    >
+                      Liquidar
+                      <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.75} data-icon="inline-end" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
       </TableBody>
     </Table>
   );

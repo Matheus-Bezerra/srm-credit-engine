@@ -18,6 +18,7 @@ import { formatMoney } from '@/utils/format';
 
 import { ReceivableForm } from './receivable-form';
 import { SettleAction } from './settle-action';
+import { SimulationAnnouncer } from '@/components/simulation-announcer';
 import { SimulationResult } from '@/components/simulation-result';
 
 export function Panel() {
@@ -78,7 +79,8 @@ export function Panel() {
         <h2 id="simulation-heading" className="mb-5 text-base font-semibold">
           Simulação
         </h2>
-        <div aria-live="polite">
+        <SimulationAnnouncer result={simulation.data} ready={simulation.ready} />
+        <div>
           <SimulationResult
             result={simulation.data}
             error={simulation.isError ? errorHandler(simulation.error) : null}

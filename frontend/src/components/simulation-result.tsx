@@ -95,7 +95,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 function ResultSkeleton() {
   return (
-    <div className="space-y-3" aria-label="Calculando">
+    <div className="space-y-3" aria-hidden>
       <Skeleton className="h-4 w-36" />
       <Skeleton className="h-10 w-64" />
       <Skeleton className="mt-6 h-48 w-full" />

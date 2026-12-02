@@ -33,10 +33,18 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="min-h-full">
         <Providers>
           <SidebarProvider>
+            <a
+              href="#conteudo"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:ring-2 focus:ring-ring"
+            >
+              Pular para o conteúdo
+            </a>
             <AppSidebar />
             <SidebarInset>
               <AppHeader />
-              <main className="flex-1 p-4 md:p-6">{children}</main>
+              <div id="conteudo" tabIndex={-1} className="flex-1 p-4 outline-none md:p-6">
+                {children}
+              </div>
             </SidebarInset>
           </SidebarProvider>
         </Providers>

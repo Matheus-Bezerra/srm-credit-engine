@@ -24,7 +24,8 @@ export function CurrentFxRate({ rate, error, loading }: CurrentFxRateProps) {
 
   if (loading || !rate) {
     return (
-      <div className="space-y-3" aria-label="Carregando">
+      <div className="space-y-3">
+        <span className="sr-only">Carregando cotação…</span>
         <Skeleton className="h-4 w-36" />
         <Skeleton className="h-10 w-48" />
         <Skeleton className="mt-6 h-20 w-full" />
