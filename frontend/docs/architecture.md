@@ -31,12 +31,12 @@ src/
 │   ├── providers.tsx          # QueryClient, NuqsAdapter, Tooltip, Toaster
 │   ├── page.tsx               # /           Painel
 │   ├── _components/           # Componentes do Painel
-│   └── statement/
-│       ├── page.tsx           # /statement  Extrato
-│       └── _components/       # Componentes do Extrato
+│   ├── receivables/           # /receivables  Pendentes (+ _components/)
+│   ├── statement/             # /statement    Extrato   (+ _components/)
+│   └── fx-rates/              # /fx-rates     Câmbio    (+ _components/)
 ├── components/
 │   ├── ui/                    # shadcn/ui (gerado pela CLI; não editar à mão sem motivo)
-│   └── *.tsx                  # Compartilhados: app-sidebar, app-header, pagination, empty-state…
+│   └── *.tsx                  # Compartilhados: app-sidebar, app-header, notice, pagination, simulation-result
 ├── config/env.ts              # Variáveis de ambiente validadas com zod
 ├── constants/                 # Valores fixos (nav, rótulos de enums…)
 ├── hooks/                     # Hooks que não chamam a API direto: genéricos e de fluxo
@@ -78,6 +78,10 @@ Regras:
 | Painel: registrar o recebível                | `POST /receivables`                                      |
 | Painel: liquidar                             | `POST /settlements` com header `Idempotency-Key`         |
 | Extrato (filtros e paginação server-side)    | `GET /settlements?from&to&assignorId&currency&page&size` |
+| Pendentes: lista paginada                    | `GET /receivables?status=PENDING&page&size`              |
+| Pendentes: simular e liquidar na gaveta      | `POST /pricing/simulations` e `POST /settlements`        |
+| Câmbio: cotação vigente                      | `GET /fx-rates/current`                                  |
+| Câmbio: cotação manual                       | `POST /fx-rates`                                         |
 
 ### Idempotência na liquidação
 

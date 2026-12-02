@@ -1,4 +1,4 @@
-import { Calculator01Icon, FileClockIcon, Invoice01Icon } from '@hugeicons/core-free-icons';
+import { Calculator01Icon, Exchange01Icon, FileClockIcon, Invoice01Icon } from '@hugeicons/core-free-icons';
 
 export const NAV_ITEMS = [
   {
@@ -18,5 +18,11 @@ export const NAV_ITEMS = [
     description: 'Liquidações realizadas',
     href: '/statement',
     icon: Invoice01Icon,
+  },
+  {
+    title: 'Câmbio',
+    description: 'Cotação vigente e cotação manual',
+    href: '/fx-rates',
+    icon: Exchange01Icon,
   },
 ] as const;
