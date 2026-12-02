@@ -17,7 +17,8 @@ Vale junto com o `CLAUDE.md` da raiz (regras de git, commits, idioma). Aqui fica
 ## Componentes
 
 - `src/components/ui/` é gerado pelo shadcn: adicione com `shadcn add <componente>` e evite editar à mão. Fica fora do lint e do Prettier.
-- Um componente usado por uma só tela fica em `app/<rota>/_components/`. Se uma segunda tela passar a usar, ele sobe para `src/components/`.
+- Componente usado por uma só tela fica em `app/<rota>/_components/`; se uma segunda tela passar a usar, ele sobe para `src/components/`.
+- Hooks ficam em `src/hooks/` (fluxo, debounce) ou `src/http/hooks/` (chamada à API). Schemas de formulário ficam em `src/schemas/`.
 - Separe apresentação e lógica: o componente recebe props, e o hook cuida da query, da mutation e do fluxo.
 
 ## Antes de dizer que terminou

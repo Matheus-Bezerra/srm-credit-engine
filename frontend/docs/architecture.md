@@ -30,21 +30,22 @@ src/
 │   ├── layout.tsx             # Fontes, Providers, sidebar + header
 │   ├── providers.tsx          # QueryClient, NuqsAdapter, Tooltip, Toaster
 │   ├── page.tsx               # /           Painel
-│   ├── _components/           # Componentes locais do Painel
+│   ├── _components/           # Componentes do Painel
 │   └── statement/
 │       ├── page.tsx           # /statement  Extrato
-│       └── _components/       # Componentes locais do Extrato
+│       └── _components/       # Componentes do Extrato
 ├── components/
 │   ├── ui/                    # shadcn/ui (gerado pela CLI; não editar à mão sem motivo)
 │   └── *.tsx                  # Compartilhados: app-sidebar, app-header, pagination, empty-state…
 ├── config/env.ts              # Variáveis de ambiente validadas com zod
 ├── constants/                 # Valores fixos (nav, rótulos de enums…)
-├── hooks/                     # Hooks que não falam com a API (debounce, mobile…)
+├── hooks/                     # Hooks que não chamam a API direto: genéricos e de fluxo
 ├── http/
 │   ├── client.ts              # Instância axios (baseURL, headers)
 │   ├── types/<domínio>/       # Contratos da API, escritos à mão espelhando os DTOs
 │   └── hooks/<domínio>/       # Função de request + query key + hook do TanStack Query
-├── lib/                       # Configuração de libs: utils (cn), react-query, zod (mensagens em PT)
+├── schemas/       
+├── lib/                       # Configuração de libs: utils (cn), react-query, zod
 └── utils/                     # Funções puras: format (moeda, taxa, data), error-handler
 ```
 
@@ -88,7 +89,7 @@ A chave (`crypto.randomUUID()`) é gerada no primeiro clique em liquidar e guard
 
 ## Formulários
 
-- react-hook-form + zod (`@hookform/resolvers`), com o schema ao lado do formulário.
+- react-hook-form + zod (`@hookform/resolvers`), com o schema em `src/schemas/`.
 - O zod valida o formato, com o mesmo regex do backend para valores. As regras de negócio, como vencimento e cedente, continuam no backend, e as mensagens dele aparecem na tela.
 - O valor é digitado e enviado como string. Nunca vira número.
 

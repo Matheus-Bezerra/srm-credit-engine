@@ -52,3 +52,8 @@ export function formatDateTime(value: IsoLocalDateTime): string {
   const [date, time = ''] = value.split('T');
   return `${formatDate(date)} ${time.slice(0, 5)}`;
 }
+
+/** "11222333000181" → "11.222.333/0001-81". */
+export function formatCnpj(value: string): string {
+  return value.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+}
