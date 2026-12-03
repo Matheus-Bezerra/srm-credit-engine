@@ -49,7 +49,7 @@ Momento do arredondamento: (1) VP em BRL arredondado uma vez no fim; (2) se USD,
 ## 4. Critérios de aceite
 
 **Corretude**
-- Os 3 golden cases do enunciado (base 1% a.m., prazo em meses inteiros) reproduzidos ao centavo em teste automatizado:
+- Os 3 golden cases do enunciado (base 1% a.m., prazo em meses inteiros) reproduzidos ao centavo em teste automatizado (`GoldenCasesTest`, em `api/src/test/java/dev/matheus/creditengine/domain/pricing/`; os valores esperados vêm do enunciado, não do código):
 
 | # | Tipo | Face | Prazo | Pagamento | Câmbio | Valor presente | Deságio |
 |---|---|---:|---:|---|---:|---:|---:|
