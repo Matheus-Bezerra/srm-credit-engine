@@ -6,7 +6,7 @@ API do SRM Credit Engine: precifica recebíveis, liquida com idempotência e con
 
 1. **O negócio não conhece tecnologia.** `domain` não importa Spring, JPA, Jackson nem HTTP. Preço e regras de liquidação se testam sem subir banco, e trocar o provedor de câmbio não mexe nelas.
 2. **Dinheiro, taxa e câmbio só em `BigDecimal`** (e `NUMERIC` no Postgres). No JSON saem como string decimal. Nunca `float` nem `double`; o Checkstyle falha o build se aparecer um.
-3. **Domínio com comportamento.** Os objetos são `record` imutáveis, com validação no construtor e sem setters. `Receivable.settle()` recusa o que já foi liquidado e devolve um recebível novo, sem alterar o original.
+3. **Domínio com comportamento.** Os dados (`Money`, `Receivable`, `Settlement`…) são `record` imutáveis, com validação no construtor e sem setters. O cálculo fica em classes `final` (`PricingEngine`, as estratégias por tipo, `SettlementCalendar`). `Receivable.settle()` recusa o que já foi liquidado e devolve um recebível novo, sem alterar o original.
 4. **Só existe o que tem responsabilidade real.** Sem `port/in`, MapStruct, eventos, outbox, mensageria, cache nem `domain/service`. Cada corte e seu motivo estão no [DECISIONS.md](../../DECISIONS.md).
 5. **Erro nunca volta com `200`.** Todo erro sai como ProblemDetail (RFC 9457), em português e sem stack trace.
 
@@ -43,10 +43,10 @@ application/
 
 adapter/
 ├── in/
-│   ├── web/               # api/ (interfaces com o Swagger), controller/, dto/, exception/, filter/
+│   ├── web/               # api/ (interfaces com o Swagger), controller/, dto/, exception/, filter/, format/ (formato dos decimais no JSON)
 │   └── scheduler/         # FxRateRefreshJob
 └── out/
-    ├── persistence/       # JPA por agregado + SettlementStatementJdbcAdapter (SQL nativo)
+    ├── persistence/       # JPA por agregado (assignor, baserate, fx, receivable, settlement) + SettlementStatementJdbcAdapter (SQL nativo)
     └── fx/                # MockFxRateProvider + ResilientFxRateProvider
 
 config/                    # monta os beans: estratégias de preço, provedor de câmbio, relógio, OpenAPI

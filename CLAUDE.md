@@ -61,7 +61,7 @@ e não queremos segurar lock durante a chamada de câmbio.
 
 ## Arquitetura
 
-Hexagonal pragmática. O mapa de pacotes, o que foi cortado em relação à skill de arquitetura hexagonal em que ela se baseia e o fluxo da liquidação estão em [api/docs/architecture.md](api/docs/architecture.md); as regras do frontend, em [frontend/CLAUDE.md](frontend/CLAUDE.md). Em conflito, vale este arquivo.
+Hexagonal pragmática. A arquitetura da API (mapa de pacotes, regra de dependência e fluxo da liquidação) está em [api/docs/architecture.md](api/docs/architecture.md), e as regras do frontend, em [frontend/CLAUDE.md](frontend/CLAUDE.md). Em conflito, vale este arquivo.
 
 - `adapter/in → application → domain`; `adapter/out → application.port + domain`; `domain` não importa Spring, JPA nem HTTP.
 - Sem `port/in`, sem MapStruct (mapper manual), sem pacote `usecase`. Services em `application/service`.
