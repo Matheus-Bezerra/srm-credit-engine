@@ -12,7 +12,6 @@ O que foi deliberadamente cortado ou simplificado, e por quê. Atualizado quando
 | **Sem retenção nem arquivamento de liquidações** | É registro de auditoria, e o prazo de guarda é regra de compliance (Q11). | Etapa 5 |
 | **Sem totais agregados no extrato** | Somar BRL com USD seria erro, e agrupar por moeda seria escopo extra. | Etapa 6 |
 | **Sem tracing, alertas nem agregação de logs** | Há um só serviço, e o `correlationId` basta. | Etapa 7 |
-| **Sem lint de backend na CI** | Exigiria reformatar todo o Java; os testes seguram o comportamento. | Etapa 9 |
 | **Limites conhecidos, não corrigidos** | Sem prazo de espera pelo lock do recebível (risco só com acesso direto ao banco) e painel de métricas que perde a primeira liquidação de cada moeda e tipo. Cada um tem o gatilho para fechar. | Etapas 5 e 10 |
 
 As decisões abaixo, por etapa, trazem o custo de cada uma e quando revisitar.
@@ -100,7 +99,6 @@ As decisões abaixo, por etapa, trazem o custo de cada uma e quando revisitar.
 
 | Decisão | Por quê | Quando revisitar |
 |---|---|---|
-| **Sem lint de backend: só build e testes (`./mvnw verify`)** | O `pom.xml` não tem formatador, e adicionar um exigiria reformatar todo o Java só para o CI passar. Os testes já seguram o comportamento; o frontend mantém lint, tipos e formatação. | Se o estilo do Java divergir: Spotless com `spotless:check`. |
 | **O job `docker` só constrói as imagens, sem subir os containers** | Pega Dockerfile e `COPY` quebrados; subir o Compose e checar o health seria mais lento e frágil, e a API já é testada contra Postgres real pelo Testcontainers. | Se surgir bug que só aparece com os containers rodando. |
 
 ## Etapa 10 — Entrega e documentação
