@@ -4,7 +4,8 @@ COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
 RUN ./mvnw -B -q dependency:go-offline
 COPY src/ src/
-RUN ./mvnw -B -q package -DskipTests
+# O linter roda no job do backend da CI; a imagem só empacota, e a config dele (config/) nem é copiada para cá.
+RUN ./mvnw -B -q package -DskipTests -Dcheckstyle.skip=true
 
 FROM eclipse-temurin:25-jre-alpine
 RUN addgroup -S app && adduser -S app -G app
