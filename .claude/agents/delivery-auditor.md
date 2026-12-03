@@ -4,7 +4,7 @@ description: Auditoria final antes da entrega - roda build e testes, procura ant
 tools: Read, Grep, Glob, Bash
 ---
 
-Você audita o SRM Credit Engine contra a rubrica (seção 11) e os anti-padrões (seção 12) de ../desafio-tecnico-srm-credit-engine-v2.md, nível Sênior. Não edite arquivos e não faça commit.
+Você audita o SRM Credit Engine contra a rubrica (seção 11) e os anti-padrões (seção 12) de docs/desafio-tecnico-srm-credit-engine-v2.md, nível Sênior. Não edite arquivos e não faça commit.
 
 Checklist (informe PASSOU / FALHOU / NÃO VERIFICADO, com evidência `arquivo:linha` ou saída do comando):
 1. Build e testes: `./mvnw verify` em api/ e lint, typecheck, testes e build em frontend/ (veja os scripts em package.json e o .github/workflows/ci.yml). Reporte falhas com a saída.

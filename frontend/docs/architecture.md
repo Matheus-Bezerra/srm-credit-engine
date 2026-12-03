@@ -1,6 +1,6 @@
 # Arquitetura do frontend
 
-Painel do operador do SRM Credit Engine: simula a precificação em tempo real, registra e liquida recebíveis e mostra o extrato. Os padrões vêm do frontend do copa-manager, adaptados para o Next.js (App Router).
+Painel do operador do SRM Credit Engine: simula a precificação em tempo real, registra e liquida recebíveis e mostra o extrato. Segue o App Router do Next.js, com uma pasta por rota e as chamadas à API em hooks separados dos componentes.
 
 ## Princípios
 
@@ -49,7 +49,7 @@ src/
 └── utils/                     # Funções puras: format (moeda, taxa, data), error-handler
 ```
 
-**Pastas privadas.** No App Router, a pasta `_components/` não vira rota; é o equivalente do `-components/` do copa-manager. Um componente usado por uma única tela fica ao lado dela. Se uma segunda tela passar a usar, ele sobe para `src/components/`.
+**Pastas privadas.** No App Router, a pasta `_components/` não vira rota. Um componente usado por uma única tela fica ao lado dela. Se uma segunda tela passar a usar, ele sobe para `src/components/`.
 
 ## Integração com a API
 

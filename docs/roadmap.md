@@ -34,7 +34,6 @@ Roteiro e progresso do projeto. **Uma etapa por vez, uma branch por etapa** (Git
 - [x] **8. `feat/frontend`**: painel do operador com simulação em tempo real e grid paginado.
 - [x] **9. `ci/pipeline`**: GitHub Actions (linter, build e testes do backend; lint, tipos, formatação, testes e build do frontend; build das imagens do Compose).
 - [x] **10. `docs/final`**: README, `DECISIONS.md`, diagrama C4 (níveis 1 e 2), justificativa do branching.
-  - Opcional, só depois de todo o núcleo sênior pronto: ADR curto (1 página) "sem broker agora, e quando evoluir para eventos" (outbox, consumidores particionados por recebível, idempotência por `messageId`, consistência eventual e um gatilho objetivo de volume). Só incluir o que se consegue defender na defesa.
 
 ## Documentos transversais
 
@@ -43,4 +42,3 @@ Não esperar o fim: escrever ao longo do caminho.
 - [x] `REVIEW.md` (Anexo A por severidade, com impacto e correção). Independe do código.
 - [x] `AI_USAGE.md` (iniciado na etapa 2): registrar cada erro da IA **na hora**, com como foi detectado. Nunca fabricar no fim.
 - [x] `DECISIONS.md` (iniciado na etapa 2): anotar cada corte ou simplificação quando ela acontecer.
-- [ ] Opcional: post-mortem curto do Anexo B (o tema cai na defesa sênior).

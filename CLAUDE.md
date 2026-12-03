@@ -9,9 +9,10 @@ Orientações para qualquer agente (ou pessoa) que trabalhe neste repositório. 
 ## Leia primeiro
 
 1. [SPEC.md](SPEC.md): premissas, precisão numérica e critérios de aceite. **Fonte da verdade.** Se o código divergir, a spec manda; se uma decisão mudar, atualize a spec na mesma tarefa e avise.
-2. Enunciado do desafio (`desafio-tecnico-srm-credit-engine-v2.md`, arquivo local, uma pasta acima do repositório em `../`): rubrica (seção 11) e anti-padrões (seção 12).
+2. [Enunciado do desafio](docs/desafio-tecnico-srm-credit-engine-v2.md): rubrica (seção 11) e anti-padrões (seção 12).
 3. [docs/roadmap.md](docs/roadmap.md): decisões tomadas, etapas e progresso. **Comece por aqui para saber qual é a próxima etapa.**
 4. `DECISIONS.md`: o que foi cortado e por quê.
+5. [api/docs/architecture.md](api/docs/architecture.md) e [frontend/docs/architecture.md](frontend/docs/architecture.md): a arquitetura de cada parte, como ela está no código.
 
 ## Git (regras fixas)
 
@@ -60,11 +61,11 @@ e não queremos segurar lock durante a chamada de câmbio.
 
 ## Arquitetura
 
-Hexagonal pragmática, baseada em `../spring-hexagonal-architecture` e adaptada como em `../invoice-processing-pipeline`. Em conflito, vale este arquivo.
+Hexagonal pragmática. A arquitetura da API (mapa de pacotes, regra de dependência e fluxo da liquidação) está em [api/docs/architecture.md](api/docs/architecture.md), e as regras do frontend, em [frontend/CLAUDE.md](frontend/CLAUDE.md). Em conflito, vale este arquivo.
 
 - `adapter/in → application → domain`; `adapter/out → application.port + domain`; `domain` não importa Spring, JPA nem HTTP.
 - Sem `port/in`, sem MapStruct (mapper manual), sem pacote `usecase`. Services em `application/service`.
-- Domínio com comportamento (`@Getter` + `@Accessors(fluent = true)`, sem setters). Entidades JPA separadas.
+- Domínio com comportamento, imutável (`record` com validação no construtor, sem Lombok e sem setters). Entidades JPA separadas.
 - Precificação via **Strategy** por tipo de recebível; convenção de prazo isolada (`TermConvention`).
 - Relatórios (extrato) podem atalhar para duas camadas com SQL nativo/`JdbcClient`.
 - Crie um pacote só quando houver uma responsabilidade real.

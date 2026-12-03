@@ -11,10 +11,6 @@
   <property name="severity" value="error"/>
   <property name="fileExtensions" value="java"/>
 
-  <module name="SuppressionFilter">
-    <property name="file" value="${config_loc}/checkstyle-suppressions.xml"/>
-  </module>
-
   <module name="TreeWalker">
     <!-- Código morto -->
     <module name="UnusedImports"/>
@@ -30,6 +26,28 @@
     <!-- Dinheiro, taxa e câmbio só em BigDecimal -->
     <module name="IllegalType">
       <property name="illegalClassNames" value="float, double, Float, Double"/>
+    </module>
+
+    <!--
+      Exceções conhecidas: double que não representa dinheiro, taxa nem câmbio. Casam pelo nome do campo,
+      do método ou da variável (e não pelo número da linha), então continuam valendo se o arquivo mudar.
+    -->
+    <!-- failureRate é a probabilidade (0 a 1) de o provedor simulado falhar. -->
+    <module name="SuppressionXpathSingleFilter">
+      <property name="checks" value="IllegalType"/>
+      <property name="files" value="MockFxRateProperties\.java"/>
+      <property name="query" value="//RECORD_COMPONENT_DEF[./IDENT[@text='failureRate']]/TYPE//*"/>
+    </module>
+    <!-- Counter.count() do Micrometer devolve double; o teste só compara a contagem de liquidações. -->
+    <module name="SuppressionXpathSingleFilter">
+      <property name="checks" value="IllegalType"/>
+      <property name="files" value="SettlementApiTest\.java"/>
+      <property name="query" value="//METHOD_DEF[./IDENT[@text='settlementsCount']]/TYPE//*"/>
+    </module>
+    <module name="SuppressionXpathSingleFilter">
+      <property name="checks" value="IllegalType"/>
+      <property name="files" value="SettlementApiTest\.java"/>
+      <property name="query" value="//VARIABLE_DEF[./IDENT[@text='before']]/TYPE//*"/>
     </module>
   </module>
 </module>
