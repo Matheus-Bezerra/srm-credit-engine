@@ -103,7 +103,7 @@ A chave (`crypto.randomUUID()`) é gerada no primeiro clique em liquidar e guard
 
 Dashboard de back-office, sóbrio:
 
-- **Layout:** sidebar com Painel e Extrato, e header fino com o título da página.
+- **Layout:** sidebar com Painel, Pendentes, Extrato e Câmbio, e header fino com o título da página.
 - **Cores:** paleta neutra e uma cor de destaque (`--primary`, azul petróleo). Verde e vermelho só com significado: status e erro.
 - **Números:** fonte IBM Plex, com `tabular-nums` e alinhamento à direita.
 - **O que evitar:** gradientes, glow, emojis, ícone em todo título, card dentro de card e texto de marketing.
@@ -113,7 +113,7 @@ Dashboard de back-office, sóbrio:
 ```bash
 npm run dev          # http://localhost:3000 (API em NEXT_PUBLIC_API_URL)
 npm run lint         # ESLint
-npm run typecheck    # tsc --noEmit
+npm run typecheck    # next typegen && tsc --noEmit
 npm test             # Vitest
 npm run format       # Prettier (escreve)
 npm run format:check # Prettier (só confere; usado na CI)

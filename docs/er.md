@@ -63,7 +63,7 @@ erDiagram
     }
     idempotency_keys {
         varchar idempotency_key PK
-        char64 request_hash "SHA-256 do payload"
+        char64 request_hash "SHA-256 de recebível + moeda"
         uuid settlement_id "FK, UK"
         timestamptz created_at
     }
