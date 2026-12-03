@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+  "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+  "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+
+<!-- Exceções conhecidas: double que não representa dinheiro, taxa nem câmbio. -->
+<suppressions>
+  <!-- failureRate é a probabilidade (0 a 1) de o provedor simulado falhar. -->
+  <suppress checks="IllegalType" files="MockFxRateProperties\.java" lines="21"/>
+  <!-- Counter.count() do Micrometer devolve double; o teste só compara a contagem de liquidações. -->
+  <suppress checks="IllegalType" files="SettlementApiTest\.java" lines="109,248"/>
+</suppressions>

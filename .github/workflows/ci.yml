@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend (build e testes)
+    name: Backend (linter, build e testes)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -29,7 +29,8 @@ jobs:
           java-version: '25'
           cache: maven
           cache-dependency-path: api/pom.xml
-      # verify compila, roda testes unitários e de integração (Testcontainers usa o Docker do runner).
+      # verify roda o Checkstyle (fase validate, config em api/config), compila e executa os testes
+      # unitários e de integração (Testcontainers usa o Docker do runner).
       - run: ./mvnw -B verify
 
   frontend:
