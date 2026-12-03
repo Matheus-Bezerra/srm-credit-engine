@@ -39,7 +39,7 @@ A API tenta de novo e, com falhas seguidas, abre o circuito (painel no Grafana).
 ## Testes
 
 ```bash
-cd api && ./mvnw verify                 # precisa do Docker (Testcontainers sobe um Postgres real)
+cd api && ./mvnw verify                 # Checkstyle + testes; precisa do Docker (Testcontainers sobe um Postgres real)
 cd frontend && npm ci && npm test       # também: npm run lint · typecheck · format:check
 ```
 
