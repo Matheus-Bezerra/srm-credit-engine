@@ -9,7 +9,7 @@
 | P1 | Unidade do prazo | Prazo = (vencimento − data da liquidação) em dias corridos **÷ 30**, expoente fracionário. Liquidação em D+0 (`America/Sao_Paulo`), sempre recalculada. Vencimento ≤ data da liquidação → 422. | As taxas são ao mês, então o prazo é em meses; o mês comercial (30 dias) dá o mesmo preço para o mesmo número de dias. Moeda de pagamento não afeta o prazo. Convenção isolada em `TermConvention` (DU/252 seria troca local, ver Q1; D+0 vs D+1 em Q2). |
 | P2 | Taxa base | **1,00% a.m.**, parâmetro configurável com data de vigência, gravado em cada liquidação. Taxas são frações (`0.01`), nunca "1.0". | Sem fonte oficial definida (ver Q3). Gravar o valor usado torna o histórico auditável mesmo se a taxa mudar. |
 | P3 | Spread | Por tipo, via Strategy: Duplicata Mercantil `0.015`, Cheque Pré-datado `0.025` a.m. Novo tipo = nova strategy registrada. | Requisito do enunciado; a regra fica desacoplada do cálculo. |
-| P4 | Fórmula | `VP = Face / (1 + base + spread)^(dias/30)`. Prazo inteiro usa `BigDecimal.pow(int)` (exato); prazo fracionário usa `exp(n·ln(1+i))` com `MathContext.DECIMAL128`. Deságio = Face − VP(BRL). | O caminho inteiro é exato; o fracionário tem 34 dígitos significativos, muito acima dos centavos. Os dois caminhos foram conferidos contra C1. |
+| P4 | Fórmula | `VP = Face / (1 + base + spread)^(dias/30)`. Prazo inteiro usa `BigDecimal.pow(int)` (exato); prazo fracionário usa `exp(n·ln(1+i))` com `MathContext.DECIMAL128`. Deságio = Face − VP(BRL). | Com expoente inteiro o resultado é exato. Com expoente fracionário é uma aproximação com 34 dígitos significativos, muito além do necessário para os centavos. |
 | P5 | Arredondamento | **HALF_EVEN, 2 casas, só no resultado final** em BRL. Em USD, converte-se o VP BRL **já arredondado** e arredonda-se de novo (HALF_EVEN, 2 casas). | Igual aos golden cases; arredondar etapas intermediárias acumula erro. Half-even evita viés sistemático para cima. |
 | P6 | Qual câmbio vale | A taxa BRL/USD **vigente no instante da liquidação** (maior `valid_from` ≤ agora), congelada e gravada no registro (valor, id e vigência da taxa). Não se usa a taxa do vencimento: é futura e desconhecida. Fonte: **mock atrás de `FxRateProvider`** (e endpoint manual), com `source` gravado; PTAX/spot real fica para o negócio (Q4). | O fundo paga hoje, então o câmbio relevante é o de hoje. Gravar a taxa permite auditoria e reprodução do cálculo. A porta permite trocar a fonte sem mexer no motor. |
 | P7 | Taxa obsoleta | Taxa com mais de **4 h** (configurável; vale também para o fallback da P8) → liquidação em USD recusada com 503 e mensagem clara. A simulação em USD segue a mesma regra (503 sem cotação válida) e, quando calcula, mostra a taxa, a origem e o horário dela. | Pagar com câmbio velho é pior que não pagar; o operador decide atualizar. |
@@ -49,7 +49,7 @@ Momento do arredondamento: (1) VP em BRL arredondado uma vez no fim; (2) se USD,
 ## 4. Critérios de aceite
 
 **Corretude**
-- Os 3 golden cases do enunciado (base 1% a.m., prazo em meses inteiros) reproduzidos ao centavo em teste automatizado:
+- Os 3 golden cases do enunciado (base 1% a.m., prazo em meses inteiros) reproduzidos ao centavo em teste automatizado (`GoldenCasesTest`, em `api/src/test/java/dev/matheus/creditengine/domain/pricing/`; os valores esperados vêm do enunciado, não do código):
 
 | # | Tipo | Face | Prazo | Pagamento | Câmbio | Valor presente | Deságio |
 |---|---|---:|---:|---|---:|---:|---:|
