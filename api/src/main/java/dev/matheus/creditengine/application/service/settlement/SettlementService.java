@@ -17,10 +17,14 @@ import dev.matheus.creditengine.application.service.pricing.PricingCommand;
 import dev.matheus.creditengine.application.service.pricing.PricingService;
 import dev.matheus.creditengine.application.service.receivable.ReceivableNotFoundException;
 import dev.matheus.creditengine.application.shared.Instants;
+import dev.matheus.creditengine.domain.Currency;
+import dev.matheus.creditengine.domain.ReceivableType;
 import dev.matheus.creditengine.domain.receivable.Receivable;
 import dev.matheus.creditengine.domain.receivable.ReceivableAlreadySettledException;
 import dev.matheus.creditengine.domain.settlement.Settlement;
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -48,6 +52,24 @@ public class SettlementService {
     private final TransactionTemplate transaction;
     private final Clock clock;
     private final MeterRegistry meterRegistry;
+
+    /**
+     * Cria o contador de cada moeda e tipo já em zero. Um contador que só nasce na primeira liquidação aparece no
+     * Prometheus valendo 1, e o {@code rate()} não vê o aumento de 0 para 1: a primeira liquidação ficaria fora do
+     * gráfico.
+     */
+    @PostConstruct
+    void registerCounters() {
+        for (Currency currency : Currency.values()) {
+            for (ReceivableType type : ReceivableType.values()) {
+                settlementsCounter(currency, type);
+            }
+        }
+    }
+
+    private Counter settlementsCounter(Currency currency, ReceivableType type) {
+        return meterRegistry.counter("settlements_total", "currency", currency.name(), "type", type.name());
+    }
 
     public SettlementOutcome settle(SettleCommand command) {
         Optional<SettlementOutcome> replay = replayIfKnown(command);
@@ -80,9 +102,8 @@ public class SettlementService {
         } catch (ConcurrentUpdateException e) {
             return resolveConflict(command, e);
         }
-        
-        meterRegistry.counter("settlements_total",
-                "currency", settlement.paymentCurrency().name(), "type", receivable.type().name()).increment();
+
+        settlementsCounter(settlement.paymentCurrency(), receivable.type()).increment();
         log.info("Liquidação {} gravada: recebível {}, {} {} (chave {})", settlement.id(), receivable.id(),
                 settlement.paidAmount().amount().toPlainString(), settlement.paymentCurrency(),
                 command.idempotencyKey());
