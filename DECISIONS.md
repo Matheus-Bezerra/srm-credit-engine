@@ -12,7 +12,6 @@ O que foi deliberadamente cortado ou simplificado, e por quê. Atualizado quando
 | **Sem retenção nem arquivamento de liquidações** | É registro de auditoria, e o prazo de guarda é regra de compliance (Q11). | Etapa 5 |
 | **Sem totais agregados no extrato** | Somar BRL com USD seria erro, e agrupar por moeda seria escopo extra. | Etapa 6 |
 | **Sem tracing, alertas nem agregação de logs** | Há um só serviço, e o `correlationId` basta. | Etapa 7 |
-| **Limites conhecidos, não corrigidos** | Sem prazo de espera pelo lock do recebível (risco só com acesso direto ao banco) e painel de métricas que perde a primeira liquidação de cada moeda e tipo. Cada um tem o gatilho para fechar. | Etapas 5 e 10 |
 
 As decisões abaixo, por etapa, trazem o custo de cada uma e quando revisitar.
 
@@ -109,4 +108,3 @@ As decisões abaixo, por etapa, trazem o custo de cada uma e quando revisitar.
 | **C4 só nos níveis 1 e 2, em `flowchart` do Mermaid** | É o que o enunciado pede. A sintaxe `C4Context` do Mermaid ainda é experimental e posiciona mal as caixas; o `flowchart` com as convenções do C4 renderiza no GitHub sem imagem para manter. Componentes e código já estão no `CLAUDE.md` e no `er.md`. | Se o Mermaid estabilizar a sintaxe C4. |
 | **Demo como GIF versionado no repositório (2,7 MB) e Swagger como print** | Quem avalia vê o fluxo sem subir nada. Custo: binário no histórico do Git para sempre, e ele envelhece se a tela mudar. Um vídeo externo ficaria fora do repositório, mas poderia sumir. | Se a tela mudar muito: regravar, ou trocar por um link. |
 | **`REVIEW.md` com tabela e texto só nos itens críticos** | Os 12 problemas cabem numa linha cada (impacto e correção); só os 4 de maior severidade ganharam parágrafo. Priorizar é o que o exercício avalia. | — |
-| **Limite conhecido: o painel "Liquidações por minuto" não mostra a primeira liquidação de cada moeda e tipo** | O contador `settlements_total` só nasce na primeira liquidação, já valendo 1, e o `rate()` mede o aumento entre duas coletas. Medido: as 4 primeiras liquidações apareceram como 0 e as 4 seguintes como 1,3 a 2,6 por minuto. Com o sistema em uso contínuo isso some no ruído; numa demo logo após subir, a primeira fica invisível. Os painéis também ficam em "No data" até o primeiro uso, pelo mesmo motivo. Correção conhecida: registrar as 4 combinações de moeda e tipo em zero na subida da API (`fix(observability)`). | Antes da defesa, se sobrar tempo. |
